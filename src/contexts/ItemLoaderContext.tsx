@@ -27,6 +27,8 @@ export type ItemLoadErrorCode =
   | 'FORBIDDEN'
   /** ログインが要る（ローカル開発なら `xrift login`） */
   | 'LOGIN_REQUIRED'
+  /** ワールドのレンダラー（WebGL / WebGPU）にアイテムが対応していない（アイテムの supportedRenderers） */
+  | 'UNSUPPORTED_RENDERER'
   /** バンドルの取得・評価に失敗した */
   | 'LOAD_FAILED'
 

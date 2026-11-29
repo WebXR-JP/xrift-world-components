@@ -1,4 +1,3 @@
-import { Text } from '@react-three/drei'
 import { type ReactNode, Suspense, useEffect, useMemo, useState } from 'react'
 import { ItemProvider } from '../../contexts/ItemContext'
 import {
@@ -9,6 +8,7 @@ import {
 } from '../../contexts/ItemLoaderContext'
 import { PlacementStateProvider } from '../../contexts/PlacementStateContext'
 import { XRiftContext, useXRift } from '../../contexts/XRiftContext'
+import { PlaceholderLabel } from './PlaceholderLabel'
 import { baseUrlFromSceneUrl, createPlacementIdRegistry, placeholderLabel } from './utils'
 
 export interface ItemProps {
@@ -63,19 +63,12 @@ function ItemPlaceholder({ state }: { state: Exclude<LoadState, { status: 'ready
         <boxGeometry args={[PLACEHOLDER_SIZE, PLACEHOLDER_SIZE, PLACEHOLDER_SIZE]} />
         <meshBasicMaterial color={color} wireframe />
       </mesh>
-      {/* drei の Text はフォントの読み込みで suspend する。境界を置かないと上の Suspense まで
-          巻き込み、初回に Canvas 全体が一瞬消える */}
-      <Suspense fallback={null}>
-        <Text
-          position={[0, PLACEHOLDER_SIZE + 0.15, 0]}
-          fontSize={0.08}
-          color={color}
-          anchorX="center"
-          anchorY="middle"
-        >
-          {label}
-        </Text>
-      </Suspense>
+      <PlaceholderLabel
+        text={label}
+        color={color}
+        position={[0, PLACEHOLDER_SIZE + 0.15, 0]}
+        fontSize={0.08}
+      />
     </group>
   )
 }
