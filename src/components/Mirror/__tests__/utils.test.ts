@@ -1,12 +1,25 @@
-import { Euler, Layers, Matrix4, PerspectiveCamera, Quaternion, Vector3 } from 'three'
+import {
+  Euler,
+  Layers,
+  Matrix4,
+  PerspectiveCamera,
+  Quaternion,
+  Vector3,
+  Vector4,
+  WebGPUCoordinateSystem,
+} from 'three'
 import { describe, expect, it } from 'vitest'
 import { LAYERS } from '../../../constants/layers'
 import {
   applyThirdPersonLayers,
+  computeMirrorUvDrawn,
+  computeMirrorUvRect,
   fitReflectionCamera,
   getMirrorScreenSize,
+  getMirrorTextureDimensions,
   getReflectionTextureSize,
   getVisibleMirrorRect,
+  isWebGPURenderer,
   type MirrorRect,
   shouldUseReflector,
   shouldUseReflectorBySize,
@@ -397,5 +410,68 @@ describe('getMirrorScreenSize', () => {
     // 鏡のすぐ前で、鏡に沿って横を向いている
     const viewer = createViewer(new Vector3(0, 0, 0.5), Math.PI / 2)
     expect(getMirrorScreenSize(out(), viewer, new Matrix4(), fullRect(4, 4), 1280, 720)).toBeNull()
+  })
+})
+
+describe('isWebGPURenderer', () => {
+  it('isWebGPURenderer === true のときのみ true を返す', () => {
+    expect(isWebGPURenderer({ isWebGPURenderer: true })).toBe(true)
+    expect(isWebGPURenderer({ isWebGPURenderer: false })).toBe(false)
+    expect(isWebGPURenderer({})).toBe(false)
+    expect(isWebGPURenderer(null)).toBe(false)
+    expect(isWebGPURenderer(undefined)).toBe(false)
+  })
+})
+
+describe('getMirrorTextureDimensions', () => {
+  it('鏡の縦横比に合わせて解像度を算出する', () => {
+    expect(getMirrorTextureDimensions(8, 4, 512)).toEqual({ width: 512, height: 256 })
+    expect(getMirrorTextureDimensions(1, 2, 512)).toEqual({ width: 256, height: 512 })
+  })
+
+  it('極端に細長い鏡や 0 以下の値でも 1 以上を返す', () => {
+    expect(getMirrorTextureDimensions(1000, 1, 512)).toEqual({ width: 512, height: 1 })
+    expect(getMirrorTextureDimensions(0, 0, 512)).toEqual({ width: 1, height: 1 })
+    expect(getMirrorTextureDimensions(4, 4, 0)).toEqual({ width: 1, height: 1 })
+  })
+})
+
+describe('computeMirrorUvRect', () => {
+  it('ローカル矩形を鏡面 UV（左下 xy・大きさ zw）に変換する', () => {
+    const uvRect = computeMirrorUvRect(new Vector4(), { minX: -1, maxX: 3, minY: -1, maxY: 1 }, 8, 4)
+    expect(uvRect.x).toBeCloseTo(0.375)
+    expect(uvRect.y).toBeCloseTo(0.25)
+    expect(uvRect.z).toBeCloseTo(0.5)
+    expect(uvRect.w).toBeCloseTo(0.5)
+  })
+})
+
+describe('computeMirrorUvDrawn', () => {
+  it('描画サイズとテクスチャサイズから uvDrawn（大きさ・上限）を算出する', () => {
+    const uvDrawn = computeMirrorUvDrawn(new Vector4(), 128, 256, 512, 512)
+    expect(uvDrawn.x).toBeCloseTo(0.25)
+    expect(uvDrawn.y).toBeCloseTo(0.5)
+    expect(uvDrawn.z).toBeCloseTo(127.5 / 512)
+    expect(uvDrawn.w).toBeCloseTo(255.5 / 512)
+  })
+})
+
+describe('fitReflectionCamera (WebGPUCoordinateSystem + reversedDepth)', () => {
+  it('coordinateSystem と reversedDepth を反射カメラに引き継ぎ、投影行列を合わせる', () => {
+    const reflectionCamera = new PerspectiveCamera()
+    const viewer = new PerspectiveCamera(60, 16 / 9, 0.1, 1000)
+    viewer.coordinateSystem = WebGPUCoordinateSystem
+    ;(viewer as PerspectiveCamera & { _reversedDepth: boolean })._reversedDepth = true
+    viewer.position.set(0, 0, 2)
+    viewer.updateMatrixWorld()
+    viewer.updateProjectionMatrix()
+
+    expect(fitReflectionCamera(reflectionCamera, viewer, new Matrix4(), fullRect(4, 2))).toBe(true)
+    expect(reflectionCamera.coordinateSystem).toBe(WebGPUCoordinateSystem)
+    expect(reflectionCamera.reversedDepth).toBe(true)
+
+    // WebGPU + reversedDepth では near 面が z = 1 に写る
+    const nearPointNdc = new Vector3(0, 0, 0).project(reflectionCamera)
+    expect(nearPointNdc.z).toBeCloseTo(1)
   })
 })

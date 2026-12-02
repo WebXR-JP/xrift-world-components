@@ -1,16 +1,20 @@
-import type { BufferGeometry, Camera, Object3D, Scene, WebGLRenderer } from 'three'
+import type { BufferGeometry, Camera, Material, Object3D, Scene, WebGLRenderer } from 'three'
 import {
   Color,
   HalfFloatType,
   Mesh,
   PerspectiveCamera,
+  RenderTarget,
   ShaderMaterial,
+  Vector2,
   Vector4,
   WebGLRenderTarget,
 } from 'three'
 import { MIN_REFLECTION_TEXTURE_SIZE, REFLECTION_TEXTURE_SIZE_STEP } from './constants'
 import {
   applyThirdPersonLayers,
+  computeMirrorUvDrawn,
+  computeMirrorUvRect,
   fitReflectionCamera,
   getMirrorScreenSize,
   getReflectionTextureSize,
@@ -18,8 +22,9 @@ import {
   type MirrorRect,
   type ScreenSize,
 } from './utils'
+import type { WebGPUMirrorMaterialHandle, WebGPUMirrorMaterialParams } from './webgpu'
 
-interface MirrorReflectorOptions {
+export interface MirrorReflectorOptions {
   /** 鏡面の幅（ローカル座標） */
   width: number
   /** 鏡面の高さ（ローカル座標） */
@@ -27,6 +32,28 @@ interface MirrorReflectorOptions {
   textureWidth: number
   textureHeight: number
   color: number
+  /**
+   * WebGPURenderer 用のマテリアル生成関数（指定時は RenderTarget + NodeMaterial で描く）。
+   * 省略時は WebGLRenderer 用の WebGLRenderTarget + ShaderMaterial を使う
+   */
+  createWebGPUMaterial?: (params: WebGPUMirrorMaterialParams) => WebGPUMirrorMaterialHandle
+}
+
+interface WebGPURendererLike {
+  getRenderTarget: () => RenderTarget | null
+  setRenderTarget: (renderTarget: RenderTarget | null) => void
+  getMRT: () => unknown
+  setMRT: (mrt: unknown) => void
+  autoClear: boolean
+  xr: { enabled: boolean }
+  getDrawingBufferSize: (target: Vector2) => Vector2
+  render: (scene: Scene, camera: Camera) => void
+}
+
+type CameraWithViewport = Camera & {
+  viewport?: Vector4
+  isArrayCamera?: boolean
+  cameras?: (Camera & { viewport?: Vector4 })[]
 }
 
 /**
@@ -51,6 +78,7 @@ const _swapped: MirrorReflector[] = []
 const _rect: MirrorRect = { minX: 0, maxX: 0, minY: 0, maxY: 0 }
 const _screenSize: ScreenSize = { width: 0, height: 0 }
 const _viewport = new Vector4()
+const _bufferSize = new Vector2()
 
 const vertexShader = /* glsl */ `
   // 絵が写している範囲（鏡面の UV での左下 xy と大きさ zw）
@@ -109,8 +137,10 @@ const fragmentShader = /* glsl */ `
  *
  * 鏡面は PlaneGeometry（ローカルの XY 平面・+Z が表）であること。
  */
-export class MirrorReflector extends Mesh<BufferGeometry, ShaderMaterial> {
-  private readonly renderTarget: WebGLRenderTarget
+export class MirrorReflector extends Mesh<BufferGeometry, Material> {
+  private readonly webglRenderTarget: WebGLRenderTarget | null = null
+  private readonly webgpuRenderTargets: [RenderTarget | null, RenderTarget | null] = [null, null]
+  private readonly webgpuHandle: WebGPUMirrorMaterialHandle | null = null
   private readonly reflectionCamera = new ReflectionCamera()
 
   /**
@@ -121,118 +151,319 @@ export class MirrorReflector extends Mesh<BufferGeometry, ShaderMaterial> {
   nestedFallback: Object3D | null = null
 
   constructor(geometry: BufferGeometry, options: MirrorReflectorOptions) {
-    const renderTarget = new WebGLRenderTarget(options.textureWidth, options.textureHeight, {
-      samples: 0, // Meta Quest (Android Chrome) でのレンダリング不具合回避のため MSAA は無効
-      type: HalfFloatType,
-    })
-    const material = new ShaderMaterial({
-      name: 'MirrorReflectorShader',
-      uniforms: {
-        color: { value: new Color(options.color) },
-        tDiffuse: { value: renderTarget.texture },
-        uvRect: { value: new Vector4(0, 0, 1, 1) },
-        uvDrawn: { value: new Vector4(1, 1, 1, 1) },
-      },
-      vertexShader,
-      fragmentShader,
-    })
-    super(geometry, material)
-    this.renderTarget = renderTarget
+    const { width, height, textureWidth, textureHeight } = options
+
+    let webglRenderTarget: WebGLRenderTarget | null = null
+    let webglMaterial: ShaderMaterial | null = null
+    let webgpuHandle: WebGPUMirrorMaterialHandle | null = null
+    const webgpuTargets: [RenderTarget | null, RenderTarget | null] = [null, null]
+    const getWebGPUTarget = (eyeIndex: 0 | 1): RenderTarget => {
+      let rt = webgpuTargets[eyeIndex]
+      if (!rt) {
+        rt = new RenderTarget(textureWidth, textureHeight, {
+          samples: 0,
+          type: HalfFloatType,
+        })
+        rt.scissorTest = true
+        webgpuTargets[eyeIndex] = rt
+      }
+      return rt
+    }
+
+    let initialMaterial: Material
+    if (options.createWebGPUMaterial) {
+      webgpuHandle = options.createWebGPUMaterial({
+        color: options.color,
+        getRenderTarget: getWebGPUTarget,
+      })
+      initialMaterial = webgpuHandle.material
+    } else {
+      webglRenderTarget = new WebGLRenderTarget(textureWidth, textureHeight, {
+        samples: 0, // Meta Quest (Android Chrome) でのレンダリング不具合回避のため MSAA は無効
+        type: HalfFloatType,
+      })
+      // 絵はテクスチャの左下の一部にだけ描く（大きさは毎回変わる）
+      webglRenderTarget.scissorTest = true
+      webglMaterial = new ShaderMaterial({
+        name: 'MirrorReflectorShader',
+        uniforms: {
+          color: { value: new Color(options.color) },
+          tDiffuse: { value: webglRenderTarget.texture },
+          uvRect: { value: new Vector4(0, 0, 1, 1) },
+          uvDrawn: { value: new Vector4(1, 1, 1, 1) },
+        },
+        vertexShader,
+        fragmentShader,
+      })
+      initialMaterial = webglMaterial
+    }
+
+    super(geometry, initialMaterial)
+    this.webglRenderTarget = webglRenderTarget
+    this.webgpuRenderTargets = webgpuTargets
+    this.webgpuHandle = webgpuHandle
     liveReflectors.add(this)
 
-    const { width, height, textureWidth, textureHeight } = options
-    // 絵はテクスチャの左下の一部にだけ描く（大きさは毎回変わる）
-    renderTarget.scissorTest = true
-    const reflectionCamera = this.reflectionCamera
+    if (webgpuHandle) {
+      const handle = webgpuHandle
+      this.onBeforeRender = (renderer, scene, camera) => {
+        this.renderWebGPUReflection(
+          renderer as unknown as WebGPURendererLike,
+          scene,
+          camera,
+          width,
+          height,
+          textureWidth,
+          textureHeight,
+          getWebGPUTarget,
+          handle,
+        )
+      }
+    } else if (webglRenderTarget && webglMaterial) {
+      const renderTarget = webglRenderTarget
+      const material = webglMaterial
+      this.onBeforeRender = (renderer: WebGLRenderer, scene: Scene, camera: Camera) => {
+        this.renderWebGLReflection(
+          renderer,
+          scene,
+          camera,
+          width,
+          height,
+          textureWidth,
+          textureHeight,
+          renderTarget,
+          material,
+        )
+      }
+    }
+  }
 
-    this.onBeforeRender = (renderer: WebGLRenderer, scene: Scene, camera: Camera) => {
-      if (isRenderingReflection) return
-      // 鏡のうち画面に見えている範囲だけを描く（近づいて一部しか見えないときに粗くしない）
-      getVisibleMirrorRect(_rect, camera, this.matrixWorld, width, height)
-      // 裏から見ているときは描かない
-      if (!fitReflectionCamera(reflectionCamera, camera, this.matrixWorld, _rect)) return
-      // VR では目ごとに範囲が違うので、描く直前に毎回書き込む
-      material.uniforms.uvRect.value.set(
-        _rect.minX / width + 0.5,
-        _rect.minY / height + 0.5,
-        (_rect.maxX - _rect.minX) / width,
-        (_rect.maxY - _rect.minY) / height,
-      )
+  private swapOtherReflectors(): void {
+    for (const other of liveReflectors) {
+      if (other === this || !other.visible || !other.nestedFallback) continue
+      other.visible = false
+      other.nestedFallback.visible = true
+      _swapped.push(other)
+    }
+  }
 
-      // 鏡が画面上で小さく見えているときは、その大きさまで絵を小さくする。
-      // テクスチャは作り直さず、左下の一部にだけ描く
-      renderer.getCurrentViewport(_viewport)
-      const screenSize = getMirrorScreenSize(
-        _screenSize,
+  private restoreOtherReflectors(): void {
+    for (const other of _swapped) {
+      other.visible = true
+      if (other.nestedFallback) other.nestedFallback.visible = false
+    }
+    _swapped.length = 0
+  }
+
+  private updateDrawRegion(
+    viewer: Camera,
+    width: number,
+    height: number,
+    textureWidth: number,
+    textureHeight: number,
+    viewportWidth: number,
+    viewportHeight: number,
+    renderTarget: RenderTarget,
+    uvRectOut: Vector4,
+    uvDrawnOut: Vector4,
+  ): boolean {
+    // 鏡のうち画面に見えている範囲だけを描く（近づいて一部しか見えないときに粗くしない）
+    getVisibleMirrorRect(_rect, viewer, this.matrixWorld, width, height)
+    // 裏から見ているときは描かない
+    if (!fitReflectionCamera(this.reflectionCamera, viewer, this.matrixWorld, _rect)) return false
+
+    computeMirrorUvRect(uvRectOut, _rect, width, height)
+
+    // 鏡が画面上で小さく見えているときは、その大きさまで絵を小さくする。
+    // テクスチャは作り直さず、一部の領域にだけ描く
+    const screenSize = getMirrorScreenSize(
+      _screenSize,
+      viewer,
+      this.matrixWorld,
+      _rect,
+      viewportWidth,
+      viewportHeight,
+    )
+    // 測れないとき（矩形の隅がカメラの後ろ）は、すぐ近くにいるので上限で描く
+    const drawWidth = getReflectionTextureSize(
+      screenSize ? screenSize.width : Number.POSITIVE_INFINITY,
+      textureWidth,
+      Math.min(MIN_REFLECTION_TEXTURE_SIZE, textureWidth),
+      REFLECTION_TEXTURE_SIZE_STEP,
+    )
+    const drawHeight = getReflectionTextureSize(
+      screenSize ? screenSize.height : Number.POSITIVE_INFINITY,
+      textureHeight,
+      Math.min(MIN_REFLECTION_TEXTURE_SIZE, textureHeight),
+      REFLECTION_TEXTURE_SIZE_STEP,
+    )
+    renderTarget.viewport.set(0, 0, drawWidth, drawHeight)
+    renderTarget.scissor.set(0, 0, drawWidth, drawHeight)
+    computeMirrorUvDrawn(uvDrawnOut, drawWidth, drawHeight, textureWidth, textureHeight)
+
+    // 見ているカメラのレイヤーを引き継ぎ、三人称視点の構成にする（理由は utils.ts）。
+    // VR では左右の目のサブカメラが渡ってくるので、目ごとに設定される
+    this.reflectionCamera.layers.mask = viewer.layers.mask
+    applyThirdPersonLayers(this.reflectionCamera.layers)
+    return true
+  }
+
+  private renderWebGLReflection(
+    renderer: WebGLRenderer,
+    scene: Scene,
+    camera: Camera,
+    width: number,
+    height: number,
+    textureWidth: number,
+    textureHeight: number,
+    renderTarget: WebGLRenderTarget,
+    material: ShaderMaterial,
+  ): void {
+    if (isRenderingReflection) return
+    if (scene.overrideMaterial !== null) return
+
+    renderer.getCurrentViewport(_viewport)
+    if (
+      !this.updateDrawRegion(
         camera,
-        this.matrixWorld,
-        _rect,
+        width,
+        height,
+        textureWidth,
+        textureHeight,
         _viewport.z,
         _viewport.w,
+        renderTarget,
+        material.uniforms.uvRect.value as Vector4,
+        material.uniforms.uvDrawn.value as Vector4,
       )
-      // 測れないとき（矩形の隅がカメラの後ろ）は、すぐ近くにいるので上限で描く
-      const drawWidth = getReflectionTextureSize(
-        screenSize ? screenSize.width : Number.POSITIVE_INFINITY,
-        textureWidth,
-        Math.min(MIN_REFLECTION_TEXTURE_SIZE, textureWidth),
-        REFLECTION_TEXTURE_SIZE_STEP,
-      )
-      const drawHeight = getReflectionTextureSize(
-        screenSize ? screenSize.height : Number.POSITIVE_INFINITY,
-        textureHeight,
-        Math.min(MIN_REFLECTION_TEXTURE_SIZE, textureHeight),
-        REFLECTION_TEXTURE_SIZE_STEP,
-      )
-      renderTarget.viewport.set(0, 0, drawWidth, drawHeight)
-      renderTarget.scissor.set(0, 0, drawWidth, drawHeight)
-      material.uniforms.uvDrawn.value.set(
-        drawWidth / textureWidth,
-        drawHeight / textureHeight,
-        (drawWidth - 0.5) / textureWidth,
-        (drawHeight - 0.5) / textureHeight,
-      )
-      material.uniformsNeedUpdate = true
+    ) {
+      return
+    }
+    material.uniformsNeedUpdate = true
 
-      // 見ているカメラのレイヤーを引き継ぎ、三人称視点の構成にする（理由は utils.ts）。
-      // VR では左右の目のサブカメラが渡ってくるので、目ごとに設定される
-      reflectionCamera.layers.mask = camera.layers.mask
-      applyThirdPersonLayers(reflectionCamera.layers)
+    this.visible = false
+    isRenderingReflection = true
+    this.swapOtherReflectors()
 
-      this.visible = false
-      isRenderingReflection = true
-      for (const other of liveReflectors) {
-        if (other === this || !other.visible || !other.nestedFallback) continue
-        other.visible = false
-        other.nestedFallback.visible = true
-        _swapped.push(other)
-      }
+    const currentRenderTarget = renderer.getRenderTarget()
+    const currentXrEnabled = renderer.xr.enabled
+    const currentShadowAutoUpdate = renderer.shadowMap.autoUpdate
 
-      const currentRenderTarget = renderer.getRenderTarget()
-      const currentXrEnabled = renderer.xr.enabled
-      const currentShadowAutoUpdate = renderer.shadowMap.autoUpdate
-
+    try {
       renderer.xr.enabled = false // XR のカメラに差し替えられないようにする
       renderer.shadowMap.autoUpdate = false // 影を描き直さない
 
-      renderer.setRenderTarget(this.renderTarget)
+      renderer.setRenderTarget(renderTarget)
       // 深度バッファを確実に消せるよう、書き込みを有効にしておく（three #18897）
       renderer.state.buffers.depth.setMask(true)
       if (renderer.autoClear === false) renderer.clear()
-      renderer.render(scene, reflectionCamera)
-
+      renderer.render(scene, this.reflectionCamera)
+    } finally {
       renderer.xr.enabled = currentXrEnabled
       renderer.shadowMap.autoUpdate = currentShadowAutoUpdate
       renderer.setRenderTarget(currentRenderTarget)
 
       // VR のサブカメラは自分のビューポートを持つので戻す
-      const viewport = (camera as Camera & { viewport?: Vector4 }).viewport
+      const viewport = (camera as CameraWithViewport).viewport
       if (viewport !== undefined) renderer.state.viewport(viewport)
 
-      for (const other of _swapped) {
-        other.visible = true
-        if (other.nestedFallback) other.nestedFallback.visible = false
+      this.restoreOtherReflectors()
+      isRenderingReflection = false
+      this.visible = true
+    }
+  }
+
+  private renderWebGPUReflection(
+    renderer: WebGPURendererLike,
+    scene: Scene,
+    camera: Camera,
+    width: number,
+    height: number,
+    textureWidth: number,
+    textureHeight: number,
+    getRenderTarget: (eyeIndex: 0 | 1) => RenderTarget,
+    handle: WebGPUMirrorMaterialHandle,
+  ): void {
+    if (isRenderingReflection) return
+    if (scene.overrideMaterial !== null) return
+
+    const cam = camera as CameraWithViewport
+    const stereoCameras =
+      cam.isArrayCamera === true && cam.cameras && cam.cameras.length > 0 ? cam.cameras : null
+
+    renderer.getDrawingBufferSize(_bufferSize)
+
+    if (!stereoCameras) {
+      const rt = getRenderTarget(0)
+      if (
+        !this.updateDrawRegion(
+          camera,
+          width,
+          height,
+          textureWidth,
+          textureHeight,
+          _bufferSize.x,
+          _bufferSize.y,
+          rt,
+          handle.uvRects[0],
+          handle.uvDrawns[0],
+        )
+      ) {
+        return
       }
-      _swapped.length = 0
+    }
+
+    this.visible = false
+    isRenderingReflection = true
+    this.swapOtherReflectors()
+
+    const currentRenderTarget = renderer.getRenderTarget()
+    const currentMRT = renderer.getMRT()
+    const currentAutoClear = renderer.autoClear
+    const currentXrEnabled = renderer.xr.enabled
+
+    try {
+      renderer.xr.enabled = false
+      renderer.setMRT(null)
+      renderer.autoClear = true
+
+      if (!stereoCameras) {
+        renderer.setRenderTarget(getRenderTarget(0))
+        renderer.render(scene, this.reflectionCamera)
+      } else {
+        const eyeCount = Math.min(stereoCameras.length, 2)
+        for (let i = 0; i < eyeCount; i++) {
+          const eyeIndex = i as 0 | 1
+          const subCamera = stereoCameras[eyeIndex]
+          const rt = getRenderTarget(eyeIndex)
+          const vpWidth = subCamera.viewport ? subCamera.viewport.z : _bufferSize.x
+          const vpHeight = subCamera.viewport ? subCamera.viewport.w : _bufferSize.y
+          if (
+            !this.updateDrawRegion(
+              subCamera,
+              width,
+              height,
+              textureWidth,
+              textureHeight,
+              vpWidth,
+              vpHeight,
+              rt,
+              handle.uvRects[eyeIndex],
+              handle.uvDrawns[eyeIndex],
+            )
+          ) {
+            continue
+          }
+          renderer.setRenderTarget(rt)
+          renderer.render(scene, this.reflectionCamera)
+        }
+      }
+    } finally {
+      renderer.setMRT(currentMRT)
+      renderer.setRenderTarget(currentRenderTarget)
+      renderer.autoClear = currentAutoClear
+      renderer.xr.enabled = currentXrEnabled
+      this.restoreOtherReflectors()
       isRenderingReflection = false
       this.visible = true
     }
@@ -240,7 +471,14 @@ export class MirrorReflector extends Mesh<BufferGeometry, ShaderMaterial> {
 
   dispose(): void {
     liveReflectors.delete(this)
-    this.renderTarget.dispose()
-    this.material.dispose()
+    this.webglRenderTarget?.dispose()
+    for (const rt of this.webgpuRenderTargets) {
+      rt?.dispose()
+    }
+    if (this.webgpuHandle) {
+      this.webgpuHandle.dispose()
+    } else {
+      this.material.dispose()
+    }
   }
 }

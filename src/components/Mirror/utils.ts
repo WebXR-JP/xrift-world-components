@@ -1,6 +1,65 @@
 import type { Camera, Layers, PerspectiveCamera } from 'three'
-import { Matrix4, Quaternion, Vector3 } from 'three'
+import { Matrix4, Quaternion, Vector3, Vector4 } from 'three'
 import { LAYERS } from '../../constants/layers'
+
+/**
+ * レンダラーが WebGPURenderer かを判定する（WebGL2 バックエンドを含む）
+ */
+export function isWebGPURenderer(renderer: unknown): boolean {
+  if (typeof renderer !== 'object' || renderer === null) return false
+  return (renderer as { isWebGPURenderer?: unknown }).isWebGPURenderer === true
+}
+
+/**
+ * 鏡面の縦横比に合わせて反射テクスチャの解像度を計算する（WebGPU では 0 サイズ不可のため 1 以上に丸める）
+ */
+export function getMirrorTextureDimensions(
+  width: number,
+  height: number,
+  resolution: number,
+): { width: number; height: number } {
+  const maxSize = Math.max(width, height)
+  if (maxSize <= 0 || resolution <= 0) return { width: 1, height: 1 }
+  return {
+    width: Math.max(1, Math.round((width / maxSize) * resolution)),
+    height: Math.max(1, Math.round((height / maxSize) * resolution)),
+  }
+}
+
+/**
+ * 鏡面の表示範囲（ローカル XY）からシェーダー用の uvRect（左下 xy・大きさ zw）を計算する
+ */
+export function computeMirrorUvRect(
+  out: Vector4,
+  rect: MirrorRect,
+  width: number,
+  height: number,
+): Vector4 {
+  return out.set(
+    rect.minX / width + 0.5,
+    rect.minY / height + 0.5,
+    (rect.maxX - rect.minX) / width,
+    (rect.maxY - rect.minY) / height,
+  )
+}
+
+/**
+ * テクスチャのうち実際に描いた領域からシェーダー用の uvDrawn（大きさ xy・参照上限 zw）を計算する
+ */
+export function computeMirrorUvDrawn(
+  out: Vector4,
+  drawWidth: number,
+  drawHeight: number,
+  textureWidth: number,
+  textureHeight: number,
+): Vector4 {
+  return out.set(
+    drawWidth / textureWidth,
+    drawHeight / textureHeight,
+    (drawWidth - 0.5) / textureWidth,
+    (drawHeight - 0.5) / textureHeight,
+  )
+}
 
 /**
  * カメラ距離に応じて Reflector を使うべきかを判定する。
@@ -230,6 +289,8 @@ export function fitReflectionCamera(
   const scale = near / distance
   reflectionCamera.near = near
   reflectionCamera.far = far // WebGLBackground が参照する
+  reflectionCamera.coordinateSystem = viewer.coordinateSystem
+  ;(reflectionCamera as Camera & { _reversedDepth?: boolean })._reversedDepth = viewer.reversedDepth
   reflectionCamera.projectionMatrix.makePerspective(
     left * scale,
     right * scale,

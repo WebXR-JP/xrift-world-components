@@ -1,21 +1,34 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { Color, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3 } from 'three'
+import {
+  Color,
+  Group,
+  type Material,
+  Mesh,
+  PlaneGeometry,
+  ShaderMaterial,
+  Vector2,
+  Vector3,
+} from 'three'
 import {
   LOD_HYSTERESIS_RATIO,
   MIN_REFLECTION_SCREEN_PIXELS,
   SCREEN_SIZE_HYSTERESIS_RATIO,
 } from './constants'
-import { MirrorProps } from './types'
 import { MirrorReflector } from './reflector'
+import { MirrorProps } from './types'
 import {
   getMirrorScreenSize,
+  getMirrorTextureDimensions,
+  isWebGPURenderer,
   type ScreenSize,
   shouldUseReflector,
   shouldUseReflectorBySize,
 } from './utils'
 
 export type { MirrorProps } from './types'
+
+type WebGPUMirrorModule = typeof import('./webgpu')
 
 const _worldPos = new Vector3()
 const _cameraWorldPos = new Vector3()
@@ -47,6 +60,28 @@ const fallbackFragmentShader = `
   }
 `
 
+let webgpuModulePromise: Promise<WebGPUMirrorModule> | null = null
+
+function loadWebGPUMirrorModule(): Promise<WebGPUMirrorModule> {
+  webgpuModulePromise ??= import('./webgpu').catch((error) => {
+    webgpuModulePromise = null
+    throw error
+  })
+  return webgpuModulePromise
+}
+
+function createWebGLFallbackMaterial(color: number): Material {
+  return new ShaderMaterial({
+    vertexShader: fallbackVertexShader,
+    fragmentShader: fallbackFragmentShader,
+    uniforms: {
+      baseColor: { value: new Color(color) },
+      edgeColor: { value: new Color(0xffffff) },
+      fresnelPower: { value: 3.0 },
+    },
+  })
+}
+
 export function Mirror({
   position = [0, 2.5, -9],
   rotation = [0, 0, 0],
@@ -73,58 +108,76 @@ export function Mirror({
     const currentGroup = groupRef.current
     if (!currentGroup) return
 
-    const geometry = new PlaneGeometry(size[0], size[1])
-
     // 描いた絵は鏡面にそのまま貼られるので、テクスチャの縦横比を鏡面に合わせる
-    const maxSize = Math.max(size[0], size[1])
-    const textureWidth = Math.round((size[0] / maxSize) * textureResolution)
-    const textureHeight = Math.round((size[1] / maxSize) * textureResolution)
+    const { width: textureWidth, height: textureHeight } = getMirrorTextureDimensions(
+      size[0],
+      size[1],
+      textureResolution,
+    )
 
-    const reflector = new MirrorReflector(geometry, {
-      width: size[0],
-      height: size[1],
-      textureWidth,
-      textureHeight,
-      color,
-    })
+    const mountMirror = (webgpuModule?: WebGPUMirrorModule): (() => void) => {
+      const geometry = new PlaneGeometry(size[0], size[1])
 
-    reflector.position.set(0, 0, 0)
-    currentGroup.add(reflector)
-    reflectorRef.current = reflector
+      const reflector = new MirrorReflector(geometry, {
+        width: size[0],
+        height: size[1],
+        textureWidth,
+        textureHeight,
+        color,
+        createWebGPUMaterial: webgpuModule?.createWebGPUMirrorMaterial,
+      })
 
-    // Fallback mesh: Fresnel シェーダーによる擬似ミラー
-    const fallbackGeometry = new PlaneGeometry(size[0], size[1])
-    const fallbackMaterial = new ShaderMaterial({
-      vertexShader: fallbackVertexShader,
-      fragmentShader: fallbackFragmentShader,
-      uniforms: {
-        baseColor: { value: new Color(color) },
-        edgeColor: { value: new Color(0xffffff) },
-        fresnelPower: { value: 3.0 },
-      },
-    })
-    const fallbackMesh = new Mesh(fallbackGeometry, fallbackMaterial)
-    fallbackMesh.visible = false
-    currentGroup.add(fallbackMesh)
-    fallbackRef.current = fallbackMesh
-    // 他の鏡の反射の中では、この擬似ミラーを代わりに映す
-    reflector.nestedFallback = fallbackMesh
+      reflector.position.set(0, 0, 0)
+      currentGroup.add(reflector)
+      reflectorRef.current = reflector
 
-    usingReflectorRef.current = true
-    largeEnoughRef.current = true
-    nearEnoughRef.current = true
+      // Fallback mesh: Fresnel シェーダー（または NodeMaterial）による擬似ミラー
+      const fallbackGeometry = new PlaneGeometry(size[0], size[1])
+      const fallbackMaterial = webgpuModule
+        ? webgpuModule.createWebGPUFallbackMaterial(color)
+        : createWebGLFallbackMaterial(color)
+      const fallbackMesh = new Mesh(fallbackGeometry, fallbackMaterial)
+      fallbackMesh.visible = false
+      currentGroup.add(fallbackMesh)
+      fallbackRef.current = fallbackMesh
+      // 他の鏡の反射の中では、この擬似ミラーを代わりに映す
+      reflector.nestedFallback = fallbackMesh
 
-    return () => {
-      if (currentGroup) {
+      usingReflectorRef.current = true
+      largeEnoughRef.current = true
+      nearEnoughRef.current = true
+
+      return () => {
         currentGroup.remove(reflector)
         currentGroup.remove(fallbackMesh)
         geometry.dispose()
         reflector.dispose()
         fallbackGeometry.dispose()
         fallbackMaterial.dispose()
+        reflectorRef.current = null
+        fallbackRef.current = null
       }
-      reflectorRef.current = null
-      fallbackRef.current = null
+    }
+
+    if (!isWebGPURenderer(gl)) {
+      return mountMirror()
+    }
+
+    let cancelled = false
+    let cleanup: (() => void) | null = null
+
+    void loadWebGPUMirrorModule()
+      .then((mod) => {
+        if (cancelled) return
+        cleanup = mountMirror(mod)
+      })
+      .catch((error) => {
+        if (!cancelled) console.error('[Mirror] WebGPU 用マテリアルの読み込みに失敗:', error)
+      })
+
+    return () => {
+      cancelled = true
+      cleanup?.()
     }
   }, [size[0], size[1], color, textureResolution, gl])
 
@@ -140,8 +193,10 @@ export function Mirror({
     // VR では片目のカメラで測る（描く範囲の大きさも片目ぶん）
     const xrEye = gl.xr.isPresenting ? gl.xr.getCamera().cameras[0] : undefined
     const viewer = xrEye ?? camera
-    const viewportWidth = xrEye ? xrEye.viewport.z : gl.getDrawingBufferSize(_bufferSize).x
-    const viewportHeight = xrEye ? xrEye.viewport.w : gl.getDrawingBufferSize(_bufferSize).y
+    const viewportWidth = xrEye?.viewport ? xrEye.viewport.z : gl.getDrawingBufferSize(_bufferSize).x
+    const viewportHeight = xrEye?.viewport
+      ? xrEye.viewport.w
+      : gl.getDrawingBufferSize(_bufferSize).y
 
     // 置いた直後は、まだ一度も描かれておらず行列が更新されていない
     reflector.updateWorldMatrix(true, false)
