@@ -10,13 +10,10 @@ export type DevGrabPhase = 'idle' | 'holding'
 export type DevGrabHand = 'left' | 'right'
 
 /**
- * VR のコントローラーで持っているときの持ち方（本番の VRGrabInputHandler と同じ）
- * - attached: 手で触れて掴んだ。手から見た位置・向きのまま手にくっつく
- * - ray: レイの先の物を掴んだ。手の先 distance[m] に浮く（右スティック上下で変えられる）
+ * VR のコントローラーで持っているときの持ち方（本番の VRGrabInputHandler と同じ）。
+ * 触れて・レイの先のどちらで掴んでも手のひらに吸い付き、手から見た位置・向きのまま手と一緒に動く
  */
 export interface DevVRHold {
-  mode: 'attached' | 'ray'
-  distance: number
   /** 手（グリップ）から見た物の位置 */
   offsetPosition: Position3D
   /** 手から見た物の向き */
@@ -60,8 +57,6 @@ export interface DevGrabStore {
   grab: (id: string, cameraPosition: Position3D) => void
   /** VR のコントローラーで掴む */
   grabVR: (id: string, hand: DevGrabHand, hold: DevVRHold) => void
-  /** VR でレイの先に浮かせている物の距離を変える */
-  setVRHoldDistance: (distance: number) => void
   /** 持っている物を動かすたびに書き込む（通知なし・getState で読む高頻度パターン） */
   updateHeldPosition: (position: Position3D) => void
   /** VR で持っている物の位置と向きを書き込む（手の向きに合わせて回るので回転も更新する） */
@@ -163,17 +158,12 @@ export function createDevGrabStore(): DevGrabStore {
         phase: 'holding',
         grabbedId: id,
         hoveredId: null,
-        holdDistance: hold.distance,
         heldPosition: transform.position,
         heldRotation: transform.rotation,
         heldScale: transform.scale,
         hand,
         vrHold: hold,
       })
-    },
-    setVRHoldDistance: (distance) => {
-      if (!state.vrHold) return
-      state = { ...state, vrHold: { ...state.vrHold, distance } }
     },
     updateHeldPosition: (position) => {
       state = { ...state, heldPosition: position }

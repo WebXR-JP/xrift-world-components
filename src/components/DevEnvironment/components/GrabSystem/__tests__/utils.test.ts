@@ -6,11 +6,9 @@ import {
   MAX_ANCESTOR_DEPTH,
   MAX_HOLD_DISTANCE,
   MIN_HOLD_DISTANCE,
-  VR_MIN_HOLD_DISTANCE,
 } from '../constants'
 import {
   clampHoldDistance,
-  clampVRHoldDistance,
   computeHeldPosition,
   distanceBetween,
   findFirstGrabbableId,
@@ -128,14 +126,6 @@ describe('findFirstGrabbableId', () => {
   it('掴める対象が無ければ null を返す', () => {
     expect(findFirstGrabbableId([{ object: new Object3D() }])).toBeNull()
     expect(findFirstGrabbableId([])).toBeNull()
-  })
-})
-
-describe('clampVRHoldDistance', () => {
-  it('VR は PC より手元まで寄せられる', () => {
-    expect(clampVRHoldDistance(0.1)).toBe(VR_MIN_HOLD_DISTANCE)
-    expect(clampVRHoldDistance(0.5)).toBe(0.5)
-    expect(clampVRHoldDistance(50)).toBe(MAX_HOLD_DISTANCE)
   })
 })
 

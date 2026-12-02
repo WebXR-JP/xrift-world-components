@@ -7,18 +7,12 @@ import {
   MAX_HOLD_DISTANCE,
   VR_GRIP_PRESS_THRESHOLD,
   VR_GRIP_RELEASE_THRESHOLD,
-  VR_STICK_DEADZONE,
-  VR_STICK_DISTANCE_SPEED,
   VR_TOUCH_RADIUS,
 } from '../GrabSystem/constants'
 import type { DevGrabHand, DevGrabStore } from '../GrabSystem/store'
-import {
-  clampVRHoldDistance,
-  findFirstGrabbableId,
-  findTouchedGrabbableId,
-  nextGripPressed,
-} from '../GrabSystem/utils'
-import { CONTROLLER_POINTING_ANGLE, XR_AXIS, XR_BUTTON } from './constants'
+import { findFirstGrabbableId, findTouchedGrabbableId, nextGripPressed } from '../GrabSystem/utils'
+import { CONTROLLER_POINTING_ANGLE, XR_BUTTON } from './constants'
+import { computeHandSnapPose, findGrabbableRoot, getBoundsCenterOffset, HAND_SNAP_QUATERNION } from './handSnap'
 
 interface Props {
   store: DevGrabStore
@@ -33,18 +27,20 @@ const _handPosition = new Vector3()
 const _handQuaternion = new Quaternion()
 const _direction = new Vector3()
 const _inverseHand = new Matrix4()
-const _objectPosition = new Vector3()
 const _objectQuaternion = new Quaternion()
+const _centerOffset = new Vector3()
+const _snapPosition = new Vector3()
+const _snapQuaternion = new Quaternion()
 const _heldPosition = new Vector3()
 const _heldQuaternion = new Quaternion()
 const _euler = new Euler()
 
 /**
  * DevEnvironment の VR で掴む（本番の VRGrabInputHandler と同じ操作）
- * - グリップを握る: 手で触れている物を掴む（手にくっつく）。無ければレイの先の物を掴む（手の先に浮く）
+ * - グリップを握る: 手で触れている物を掴む。無ければレイの先の物を掴む。
+ *   どちらも手のひらに吸い付かせる（外形の中心を手に合わせ、物の前を手の指す向きへ向ける）
  * - グリップを離す: 確定して離す
  * - 持っている手のトリガー: 使う（押す＝onUseStart・離す＝onUseEnd）
- * - 右スティック上下: レイの先に浮かせている物を遠ざける・近づける
  * - VR を抜けたら持っている物を離す
  */
 export function DevXRGrab({ store, canGrab }: Props) {
@@ -72,7 +68,6 @@ export function DevXRGrab({ store, canGrab }: Props) {
     controller.getWorldPosition(_handPosition)
     controller.getWorldQuaternion(_handQuaternion)
 
-    let mode: 'attached' | 'ray' = 'attached'
     let id = findTouchedGrabbableId(scene, _handPosition, VR_TOUCH_RADIUS)
     if (!id) {
       const raycaster = raycasterRef.current
@@ -80,29 +75,20 @@ export function DevXRGrab({ store, canGrab }: Props) {
       raycaster.set(_handPosition, _direction.copy(CONTROLLER_FORWARD).applyQuaternion(_handQuaternion))
       raycaster.far = MAX_HOLD_DISTANCE
       id = findFirstGrabbableId(raycaster.intersectObjects(scene.children, true))
-      mode = 'ray'
     }
     if (!id) return
-    const entry = store.getEntry(id)
-    if (!entry) return
+    if (!store.getEntry(id)) return
 
-    const t = entry.getTransform()
-    _objectPosition.set(t.position.x, t.position.y, t.position.z)
-    _objectQuaternion.setFromEuler(_euler.set(t.rotation.x, t.rotation.y, t.rotation.z))
-    const distance = clampVRHoldDistance(_objectPosition.distanceTo(_handPosition))
-    // 手から見た物の位置・向き（手にくっつけたまま動かすのに使う）
-    const offsetPosition = _objectPosition.clone().applyMatrix4(_inverseHand.copy(controller.matrixWorld).invert())
-    const offsetQuaternion = _handQuaternion.clone().invert().multiply(_objectQuaternion)
+    const root = findGrabbableRoot(scene, id)
+    if (root) getBoundsCenterOffset(root, _centerOffset)
+    else _centerOffset.set(0, 0, 0)
+    computeHandSnapPose(_handPosition, _handQuaternion, _centerOffset, _snapPosition, _snapQuaternion)
+    // 手から見た物の位置・向き（手のひらに吸い付けたまま動かすのに使う）
+    const offsetPosition = _snapPosition.applyMatrix4(_inverseHand.copy(controller.matrixWorld).invert())
+    const q = HAND_SNAP_QUATERNION
     store.grabVR(id, hand, {
-      mode,
-      distance,
       offsetPosition: { x: offsetPosition.x, y: offsetPosition.y, z: offsetPosition.z },
-      offsetQuaternion: {
-        x: offsetQuaternion.x,
-        y: offsetQuaternion.y,
-        z: offsetQuaternion.z,
-        w: offsetQuaternion.w,
-      },
+      offsetQuaternion: { x: q.x, y: q.y, z: q.z, w: q.w },
     })
   }
 
@@ -114,15 +100,9 @@ export function DevXRGrab({ store, canGrab }: Props) {
     if (!entry) return
 
     controller.updateWorldMatrix(true, false)
-    controller.getWorldPosition(_handPosition)
     controller.getWorldQuaternion(_handQuaternion)
-    if (vrHold.mode === 'attached') {
-      const o = vrHold.offsetPosition
-      _heldPosition.set(o.x, o.y, o.z).applyMatrix4(controller.matrixWorld)
-    } else {
-      _direction.copy(CONTROLLER_FORWARD).applyQuaternion(_handQuaternion)
-      _heldPosition.copy(_handPosition).addScaledVector(_direction, vrHold.distance)
-    }
+    const o = vrHold.offsetPosition
+    _heldPosition.set(o.x, o.y, o.z).applyMatrix4(controller.matrixWorld)
     const q = vrHold.offsetQuaternion
     _heldQuaternion.copy(_handQuaternion).multiply(_objectQuaternion.set(q.x, q.y, q.z, q.w))
     entry.setHeldPose(_heldPosition, _heldQuaternion, heldScale)
@@ -133,7 +113,7 @@ export function DevXRGrab({ store, canGrab }: Props) {
     )
   }
 
-  useFrame((_state, delta) => {
+  useFrame(() => {
     if (!session) return
 
     for (const hand of HANDS) {
@@ -166,11 +146,6 @@ export function DevXRGrab({ store, canGrab }: Props) {
 
     const { vrHold, hand } = store.getState()
     if (!vrHold) return
-    // 右スティック上下: レイの先に浮かせている物の距離（上に倒すと遠ざける）
-    const stickY = right?.inputSource.gamepad?.axes[XR_AXIS.STICK_Y] ?? 0
-    if (vrHold.mode === 'ray' && Math.abs(stickY) > VR_STICK_DEADZONE) {
-      store.setVRHoldDistance(clampVRHoldDistance(vrHold.distance - stickY * VR_STICK_DISTANCE_SPEED * delta))
-    }
     const controller = (hand === 'left' ? left : right)?.object
     if (controller) poseHeld(controller)
   })
