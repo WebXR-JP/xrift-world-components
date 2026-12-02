@@ -6,7 +6,6 @@ import {
   MAX_ANCESTOR_DEPTH,
   MAX_HOLD_DISTANCE,
   MIN_HOLD_DISTANCE,
-  VR_MIN_HOLD_DISTANCE,
 } from './constants'
 
 /** クォータニオン（three に依存しない形） */
@@ -74,11 +73,6 @@ export function findFirstGrabbableId(intersects: readonly { object: Object3D }[]
     if (id) return id
   }
   return null
-}
-
-/** VR でレイの先に浮かせる距離を [VR_MIN, MAX] に収める（手元まで寄せられるよう PC より短くできる） */
-export function clampVRHoldDistance(distance: number): number {
-  return Math.min(MAX_HOLD_DISTANCE, Math.max(VR_MIN_HOLD_DISTANCE, distance))
 }
 
 /** グリップの押し込み量から、掴む・離すの切り替わりを判定する（ヒステリシス付き。本番と同じ） */
