@@ -1,4 +1,4 @@
-import type { Camera, Layers, PerspectiveCamera } from 'three'
+import type { Camera, CoordinateSystem, Layers, PerspectiveCamera } from 'three'
 import { Matrix4, Quaternion, Vector3, Vector4 } from 'three'
 import { LAYERS } from '../../constants/layers'
 
@@ -254,6 +254,8 @@ export function fitReflectionCamera(
   viewer: Camera,
   mirrorMatrixWorld: Matrix4,
   rect: MirrorRect,
+  coordinateSystem: CoordinateSystem = viewer.coordinateSystem,
+  reversedDepth: boolean = viewer.reversedDepth === true,
 ): boolean {
   mirrorMatrixWorld.decompose(_mirrorPosition, _mirrorQuaternion, _mirrorScale)
   _mirrorNormal.set(0, 0, 1).applyQuaternion(_mirrorQuaternion)
@@ -289,8 +291,8 @@ export function fitReflectionCamera(
   const scale = near / distance
   reflectionCamera.near = near
   reflectionCamera.far = far // WebGLBackground が参照する
-  reflectionCamera.coordinateSystem = viewer.coordinateSystem
-  ;(reflectionCamera as Camera & { _reversedDepth?: boolean })._reversedDepth = viewer.reversedDepth
+  reflectionCamera.coordinateSystem = coordinateSystem
+  ;(reflectionCamera as Camera & { _reversedDepth?: boolean })._reversedDepth = reversedDepth
   reflectionCamera.projectionMatrix.makePerspective(
     left * scale,
     right * scale,
@@ -298,8 +300,8 @@ export function fitReflectionCamera(
     bottom * scale,
     near,
     far,
-    viewer.coordinateSystem,
-    viewer.reversedDepth === true,
+    coordinateSystem,
+    reversedDepth,
   )
   reflectionCamera.projectionMatrixInverse.copy(reflectionCamera.projectionMatrix).invert()
   return true

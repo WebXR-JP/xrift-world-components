@@ -1,4 +1,12 @@
-import type { BufferGeometry, Camera, Material, Object3D, Scene, WebGLRenderer } from 'three'
+import type {
+  BufferGeometry,
+  Camera,
+  CoordinateSystem,
+  Material,
+  Object3D,
+  Scene,
+  WebGLRenderer,
+} from 'three'
 import {
   Color,
   HalfFloatType,
@@ -40,6 +48,8 @@ export interface MirrorReflectorOptions {
 }
 
 interface WebGPURendererLike {
+  coordinateSystem?: CoordinateSystem
+  reversedDepthBuffer?: boolean
   getRenderTarget: () => RenderTarget | null
   setRenderTarget: (renderTarget: RenderTarget | null) => void
   getMRT: () => unknown
@@ -263,6 +273,8 @@ export class MirrorReflector extends Mesh<BufferGeometry, Material> {
     textureHeight: number,
     viewportWidth: number,
     viewportHeight: number,
+    coordinateSystem: CoordinateSystem,
+    reversedDepth: boolean,
     renderTarget: RenderTarget,
     uvRectOut: Vector4,
     uvDrawnOut: Vector4,
@@ -270,7 +282,18 @@ export class MirrorReflector extends Mesh<BufferGeometry, Material> {
     // 鏡のうち画面に見えている範囲だけを描く（近づいて一部しか見えないときに粗くしない）
     getVisibleMirrorRect(_rect, viewer, this.matrixWorld, width, height)
     // 裏から見ているときは描かない
-    if (!fitReflectionCamera(this.reflectionCamera, viewer, this.matrixWorld, _rect)) return false
+    if (
+      !fitReflectionCamera(
+        this.reflectionCamera,
+        viewer,
+        this.matrixWorld,
+        _rect,
+        coordinateSystem,
+        reversedDepth,
+      )
+    ) {
+      return false
+    }
 
     computeMirrorUvRect(uvRectOut, _rect, width, height)
 
@@ -332,6 +355,8 @@ export class MirrorReflector extends Mesh<BufferGeometry, Material> {
         textureHeight,
         _viewport.z,
         _viewport.w,
+        camera.coordinateSystem,
+        camera.reversedDepth === true,
         renderTarget,
         material.uniforms.uvRect.value as Vector4,
         material.uniforms.uvDrawn.value as Vector4,
@@ -390,6 +415,10 @@ export class MirrorReflector extends Mesh<BufferGeometry, Material> {
     const cam = camera as CameraWithViewport
     const stereoCameras =
       cam.isArrayCamera === true && cam.cameras && cam.cameras.length > 0 ? cam.cameras : null
+    // WebXR の左右カメラは XRManager が WebGLCoordinateSystem のまま作るため、
+    // レンダラーの座標系・reversedDepth を正本にする
+    const coordinateSystem = renderer.coordinateSystem ?? camera.coordinateSystem
+    const reversedDepth = renderer.reversedDepthBuffer === true
 
     renderer.getDrawingBufferSize(_bufferSize)
 
@@ -404,6 +433,8 @@ export class MirrorReflector extends Mesh<BufferGeometry, Material> {
           textureHeight,
           _bufferSize.x,
           _bufferSize.y,
+          coordinateSystem,
+          reversedDepth,
           rt,
           handle.uvRects[0],
           handle.uvDrawns[0],
@@ -447,6 +478,8 @@ export class MirrorReflector extends Mesh<BufferGeometry, Material> {
               textureHeight,
               vpWidth,
               vpHeight,
+              coordinateSystem,
+              reversedDepth,
               rt,
               handle.uvRects[eyeIndex],
               handle.uvDrawns[eyeIndex],

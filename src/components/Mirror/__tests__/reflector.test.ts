@@ -11,7 +11,9 @@ import {
   Scene,
   ShaderMaterial,
   Vector2,
+  Vector3,
   Vector4,
+  WebGLCoordinateSystem,
   WebGLRenderer,
   WebGPUCoordinateSystem,
 } from 'three'
@@ -31,7 +33,7 @@ function createCamera(position: [number, number, number], viewport?: Vector4): P
   return camera
 }
 
-function createMockWebGPURenderer() {
+function createMockWebGPURenderer(coordinateSystem = WebGPUCoordinateSystem) {
   const initialRt = new RenderTarget(1, 1)
   const initialMrt = { name: 'initial-mrt' }
   let activeRt: RenderTarget | null = initialRt
@@ -42,6 +44,9 @@ function createMockWebGPURenderer() {
     xrEnabled: boolean
     autoClear: boolean
     camera: Camera
+    coordinateSystem: number
+    mirrorNearNdcZ: number
+    inFrontNdcZ: number
     viewport?: Vector4
     scissor?: Vector4
     thirdPersonEnabled: boolean
@@ -50,6 +55,8 @@ function createMockWebGPURenderer() {
 
   const renderer = {
     isWebGPURenderer: true,
+    coordinateSystem,
+    reversedDepthBuffer: false,
     autoClear: false,
     xr: { enabled: true },
     getRenderTarget: vi.fn(() => activeRt),
@@ -68,6 +75,9 @@ function createMockWebGPURenderer() {
         xrEnabled: renderer.xr.enabled,
         autoClear: renderer.autoClear,
         camera: cam,
+        coordinateSystem: cam.coordinateSystem,
+        mirrorNearNdcZ: new Vector3(0, 0, 0).project(cam).z,
+        inFrontNdcZ: new Vector3(0, 0, 0.1).project(cam).z,
         viewport: activeRt?.viewport.clone(),
         scissor: activeRt?.scissor.clone(),
         thirdPersonEnabled: cam.layers.isEnabled(LAYERS.THIRD_PERSON_ONLY),
@@ -383,6 +393,50 @@ describe('MirrorReflector (WebGPU)', () => {
     reflector.dispose()
     expect(disposeSpy0).toHaveBeenCalledTimes(1)
     expect(disposeSpy1).toHaveBeenCalledTimes(1)
+  })
+
+  it('WebGPU VR で XR のサブカメラが WebGLCoordinateSystem のままでも反射カメラを WebGPUCoordinateSystem に揃えて手前がクリップされないようにする', () => {
+    const geometry = new PlaneGeometry(4, 2)
+    const reflector = new MirrorReflector(geometry, {
+      width: 4,
+      height: 2,
+      textureWidth: 512,
+      textureHeight: 256,
+      color: 0xcccccc,
+      createWebGPUMaterial: createWebGPUMirrorMaterial,
+    })
+
+    const scene = new Scene()
+    scene.add(reflector)
+    reflector.updateMatrixWorld(true)
+
+    // XRManager は subCamera.coordinateSystem を WebGLCoordinateSystem (2000) のままにする
+    const leftEye = createCamera([-0.03, 0, 2], new Vector4(0, 0, 1000, 1000))
+    const rightEye = createCamera([0.03, 0, 2], new Vector4(1000, 0, 1000, 1000))
+    expect(leftEye.coordinateSystem).toBe(WebGLCoordinateSystem)
+    expect(rightEye.coordinateSystem).toBe(WebGLCoordinateSystem)
+    const arrayCamera = new ArrayCamera([leftEye, rightEye])
+
+    const mock = createMockWebGPURenderer(WebGPUCoordinateSystem)
+    reflector.onBeforeRender(
+      mock.renderer as unknown as WebGLRenderer,
+      scene,
+      arrayCamera,
+      geometry,
+      reflector.material,
+      new Group(),
+    )
+
+    expect(mock.renderCalls).toHaveLength(2)
+    for (const call of mock.renderCalls) {
+      expect(call.coordinateSystem).toBe(WebGPUCoordinateSystem)
+      // 鏡面 (z=0) が WebGPU の near (ndc.z = 0) に乗り、鏡の 0.1m 手前 (z=0.1) がクリップされない
+      expect(call.mirrorNearNdcZ).toBeCloseTo(0)
+      expect(call.inFrontNdcZ).toBeGreaterThan(0)
+    }
+
+    geometry.dispose()
+    reflector.dispose()
   })
 })
 
