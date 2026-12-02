@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { DEV_OVERLAY_ATTRIBUTE } from '../../utils'
-import { closeButtonStyle, headerStyle, overlayStyle, titleStyle } from '../DevDialogs/styles'
+import { closeButtonStyle, overlayStyle, titleStyle } from '../DevDialogs/styles'
 import type { DevDebugStore } from '../DevDebug/store'
 import {
   activeNavItemStyle,
   contentAreaStyle,
   dashboardContainerStyle,
+  dashboardHeaderStyle,
   dashboardModalStyle,
   escKeyHintStyle,
   menuContainerStyle,
@@ -150,7 +151,7 @@ export function DevDashboard({ isOpen, onClose, debugStore }: DashboardProps) {
         aria-modal="true"
         aria-label="ダッシュボード"
       >
-        <div style={headerStyle}>
+        <div style={dashboardHeaderStyle}>
           <h2 style={titleStyle}>ダッシュボード</h2>
           <button type="button" style={closeButtonStyle} onClick={onClose} aria-label="閉じる">
             ×

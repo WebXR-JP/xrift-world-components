@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { modalStyle } from '../DevDialogs/styles'
+import { headerStyle, modalStyle } from '../DevDialogs/styles'
 
 /**
  * 本番（xrift-frontend の ModeSwitcher・InstanceDashboard・SideNavigation・DebugSettings）の見た目に合わせたスタイル。
@@ -48,17 +48,29 @@ export const escKeyHintStyle: CSSProperties = {
   pointerEvents: 'none',
 }
 
-/** ダッシュボードのモーダル（本番の Modal size="large"） */
+/** ダッシュボードのモーダル（本番の Modal size="large" fullScreen。画面いっぱいに広げ、余白は中で取る） */
 export const dashboardModalStyle: CSSProperties = {
   ...modalStyle,
-  maxWidth: 1000,
-  maxHeight: '90vh',
-  overflowY: 'auto',
+  width: 'calc(100% - 16px)',
+  height: 'calc(100% - 16px)',
+  maxWidth: 1200,
+  overflow: 'hidden',
+  padding: 0,
+  gap: 0,
   outline: 'none',
+}
+
+/** fullScreen のときのヘッダー（本番の .modalFullScreen .header） */
+export const dashboardHeaderStyle: CSSProperties = {
+  ...headerStyle,
+  margin: 0,
+  padding: '16px 32px',
 }
 
 export const dashboardContainerStyle: CSSProperties = {
   display: 'flex',
+  flex: 1,
+  minHeight: 0,
   paddingLeft: 32,
 }
 
@@ -69,6 +81,7 @@ export const sidebarStyle: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: 8,
+  // 本番は sticky の top: 1.5rem で上を空けている
   paddingTop: 24,
 }
 
@@ -95,6 +108,7 @@ export const contentAreaStyle: CSSProperties = {
   flexDirection: 'column',
   gap: 24,
   flexGrow: 1,
+  overflowY: 'auto',
   padding: '24px 32px',
 }
 
