@@ -49,7 +49,11 @@ export function ConfirmModal({ store, hidden }: Props) {
   )
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
-      if (event.key === 'Escape') store.answerConfirm(false)
+      // 閉じた Esc でダッシュボードが開かないよう、処理済みにする（本番と同じ取り決め）
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        store.answerConfirm(false)
+      }
       // ボタンにフォーカスがあるときの Enter はそのボタンを押す（キャンセルの上で OK にしない）
       if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) store.answerConfirm(true)
     },

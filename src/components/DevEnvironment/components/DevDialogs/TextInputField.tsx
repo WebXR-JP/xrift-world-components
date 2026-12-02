@@ -43,7 +43,11 @@ export function TextInputField({ request, store }: Props) {
   )
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
-      if (event.key === 'Escape') store.cancelTextInput()
+      // 閉じた Esc でダッシュボードが開かないよう、処理済みにする（本番と同じ取り決め）
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        store.cancelTextInput()
+      }
     },
     [store],
   )
