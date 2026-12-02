@@ -6,20 +6,36 @@ interface Props {
   store: XRStore
 }
 
+// 本番（xrift-frontend の ModeSwitcher の VR ボタン。Button variant="portal" ＋ .vrButton）に合わせる。
+// 置き場所は右上のボタンの並び（DevEnvironment が ☰ と一緒に並べる）
 const buttonStyle: React.CSSProperties = {
-  position: 'absolute',
-  // 右下・左下はエミュレーターのコントローラーの操作パネルと重なるので、下の真ん中に置く
-  left: '50%',
-  bottom: 16,
-  transform: 'translateX(-50%)',
-  padding: '10px 16px',
-  border: '1px solid rgba(255, 255, 255, 0.4)',
-  borderRadius: 8,
-  background: 'rgba(0, 0, 0, 0.6)',
+  height: 40,
+  padding: '0 12px',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 8,
+  background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.4) 0%, rgba(192, 132, 252, 0.4) 100%)',
+  border: '2px solid rgba(192, 132, 252, 0.5)',
+  borderRadius: 12,
   color: '#fff',
-  font: '600 14px/1 system-ui, sans-serif',
+  font: '700 0.85rem/1 system-ui, sans-serif',
+  whiteSpace: 'nowrap',
   cursor: 'pointer',
-  zIndex: 1000,
+  userSelect: 'none',
+}
+
+/** 本番と同じく、狭い画面では文字を出さず 🥽 だけにする */
+const WIDE_SCREEN_QUERY = '(min-width: 768px)'
+
+function subscribeWideScreen(listener: () => void): () => void {
+  const query = window.matchMedia(WIDE_SCREEN_QUERY)
+  query.addEventListener('change', listener)
+  return () => query.removeEventListener('change', listener)
+}
+
+function getWideScreenSnapshot(): boolean {
+  return window.matchMedia(WIDE_SCREEN_QUERY).matches
 }
 
 /**
@@ -33,6 +49,7 @@ export function EnterVRButton({ store }: Props) {
     () => store.getState().session != null,
     () => false,
   )
+  const isWideScreen = useSyncExternalStore(subscribeWideScreen, getWideScreenSnapshot, () => true)
 
   useEffect(() => {
     // ヘッドセットが無くても、エミュレーターを入れられるページ（localhost）なら出す
@@ -52,7 +69,9 @@ export function EnterVRButton({ store }: Props) {
     }
   }, [])
 
-  const handleClick = useCallback(() => {
+  const handleClick = useCallback((event: React.MouseEvent) => {
+    // 押したクリックが、マウスロックの開始（document の click）に届かないようにする
+    event.stopPropagation()
     const session = store.getState().session
     if (session) {
       void session.end()
@@ -78,8 +97,9 @@ export function EnterVRButton({ store }: Props) {
       style={buttonStyle}
       onMouseDown={handleMouseDown}
       onClick={handleClick}
+      title={isInVR ? 'VR を終了' : 'VR'}
     >
-      {isInVR ? 'VR を終了' : 'VR に入る'}
+      🥽{isWideScreen && <span>{isInVR ? 'Exit VR' : 'Enter VR'}</span>}
     </button>
   )
 }

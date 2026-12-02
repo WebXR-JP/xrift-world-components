@@ -193,6 +193,8 @@ export function PhysicsPlayer({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (!shouldHandle(event)) return
+      // Esc は歩く操作に使わない。止めると Esc でダッシュボードを開けなくなる
+      if (event.key === 'Escape') return
       const code = event.code
       if (!pressedKeysRef.current.has(code)) {
         pressedKeysRef.current.add(code)
