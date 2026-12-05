@@ -1,5 +1,11 @@
 # @xrift/world-components
 
+## 0.74.1
+
+### Patch Changes
+
+- 11dd819: `DevEnvironment` の VR で掴んだ物を、本番と同じく物の原点を手のひらに合わせて持つ（これまでは外形の中心を合わせていた）。デスクトップ・スマホの持ち方とそろえるため
+
 ## 0.74.0
 
 ### Minor Changes
