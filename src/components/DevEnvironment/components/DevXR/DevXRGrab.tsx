@@ -12,7 +12,7 @@ import {
 import type { DevGrabHand, DevGrabStore } from '../GrabSystem/store'
 import { findFirstGrabbableId, findTouchedGrabbableId, nextGripPressed } from '../GrabSystem/utils'
 import { CONTROLLER_POINTING_ANGLE, XR_BUTTON } from './constants'
-import { computeHandSnapPose, findGrabbableRoot, getBoundsCenterOffset, HAND_SNAP_QUATERNION } from './handSnap'
+import { computeHandSnapPose, HAND_SNAP_QUATERNION } from './handSnap'
 
 interface Props {
   store: DevGrabStore
@@ -28,7 +28,6 @@ const _handQuaternion = new Quaternion()
 const _direction = new Vector3()
 const _inverseHand = new Matrix4()
 const _objectQuaternion = new Quaternion()
-const _centerOffset = new Vector3()
 const _snapPosition = new Vector3()
 const _snapQuaternion = new Quaternion()
 const _heldPosition = new Vector3()
@@ -38,7 +37,7 @@ const _euler = new Euler()
 /**
  * DevEnvironment の VR で掴む（本番の VRGrabInputHandler と同じ操作）
  * - グリップを握る: 手で触れている物を掴む。無ければレイの先の物を掴む。
- *   どちらも手のひらに吸い付かせる（外形の中心を手に合わせ、物の前を手の指す向きへ向ける）
+ *   どちらも手のひらに吸い付かせる（物の原点を手に合わせ、物の前を手の指す向きへ向ける）
  * - グリップを離す: 確定して離す
  * - 持っている手のトリガー: 使う（押す＝onUseStart・離す＝onUseEnd）
  * - VR を抜けたら持っている物を離す
@@ -79,10 +78,7 @@ export function DevXRGrab({ store, canGrab }: Props) {
     if (!id) return
     if (!store.getEntry(id)) return
 
-    const root = findGrabbableRoot(scene, id)
-    if (root) getBoundsCenterOffset(root, _centerOffset)
-    else _centerOffset.set(0, 0, 0)
-    computeHandSnapPose(_handPosition, _handQuaternion, _centerOffset, _snapPosition, _snapQuaternion)
+    computeHandSnapPose(_handPosition, _handQuaternion, _snapPosition, _snapQuaternion)
     // 手から見た物の位置・向き（手のひらに吸い付けたまま動かすのに使う）
     const offsetPosition = _snapPosition.applyMatrix4(_inverseHand.copy(controller.matrixWorld).invert())
     const q = HAND_SNAP_QUATERNION
