@@ -15,7 +15,7 @@ const _euler = new Euler(0, 0, 0, 'YXZ')
 
 /** 画面を 1 本の指でなぞって見回す（本番の MobileViewRotationHandler と同じ感度・上下の限界） */
 export function TouchLook({ enabled, cameraRef }: Props) {
-  const gl = useThree((s) => s.gl)
+  const renderer = useThree((s) => s.renderer)
   const camera = useThree((s) => s.camera)
   useEffect(() => {
     cameraRef.current = camera
@@ -23,7 +23,7 @@ export function TouchLook({ enabled, cameraRef }: Props) {
 
   useEffect(() => {
     if (!enabled) return
-    const canvas = gl.domElement
+    const canvas = renderer.domElement
     let touchId: number | null = null
     let last = { x: 0, y: 0 }
 
@@ -67,7 +67,7 @@ export function TouchLook({ enabled, cameraRef }: Props) {
       canvas.removeEventListener('touchend', handleEnd)
       canvas.removeEventListener('touchcancel', handleEnd)
     }
-  }, [enabled, gl, camera])
+  }, [enabled, renderer, camera])
 
   return null
 }

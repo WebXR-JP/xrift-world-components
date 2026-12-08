@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { Text } from "@react-three/drei";
+import { Text } from '@webxr-jp/xrift-renderer/ui'
 import { Interactable } from "../../Interactable";
 
 export interface IconButtonProps {

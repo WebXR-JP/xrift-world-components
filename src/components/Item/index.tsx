@@ -1,4 +1,4 @@
-import { Text } from '@react-three/drei'
+import { Text } from '@webxr-jp/xrift-renderer/ui'
 import { type ReactNode, Suspense, useEffect, useMemo, useState } from 'react'
 import { ItemProvider } from '../../contexts/ItemContext'
 import {

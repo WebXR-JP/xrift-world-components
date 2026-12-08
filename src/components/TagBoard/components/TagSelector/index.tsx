@@ -13,7 +13,7 @@
  * - onTagsVisibleChange: タグ表示/非表示の変更コールバック
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Text } from "@react-three/drei";
+import { Text } from '@webxr-jp/xrift-renderer/ui'
 
 import { useUsers } from "../../../../contexts/UsersContext";
 import { useInstanceState } from "../../../../hooks/useInstanceState";

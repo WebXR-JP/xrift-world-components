@@ -12,7 +12,7 @@ import { GRABBABLE_USER_DATA_KEY } from '../constants'
 import { Grabbable } from '..'
 
 declare global {
-  var IS_REACT_ACT_ENVIRONMENT: boolean
+  var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

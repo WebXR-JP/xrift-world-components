@@ -1,4 +1,4 @@
-import { Text } from '@react-three/drei'
+import { Text } from '@webxr-jp/xrift-renderer/ui'
 import { useMemo } from 'react'
 import { BillboardY } from '../BillboardY'
 import { PortalDetailHitArea } from './components/PortalDetailHitArea'

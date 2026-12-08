@@ -9,7 +9,7 @@ import { XRiftProvider } from '../XRiftContext'
 import { createDefaultViewpointImplementation, type ViewpointContextValue } from '../ViewpointContext'
 
 declare global {
-  var IS_REACT_ACT_ENVIRONMENT: boolean
+  var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

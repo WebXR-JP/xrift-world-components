@@ -9,7 +9,7 @@
  * useInstanceState でログを全クライアント間で同期する。
  */
 import { useMemo } from 'react'
-import { Text } from '@react-three/drei'
+import { Text } from '@webxr-jp/xrift-renderer/ui'
 
 import { LogRow, ROW_HEIGHT } from './components/LogRow'
 import {

@@ -3,7 +3,7 @@
  *
  * TagSelector内で使用する汎用アクションボタン。
  */
-import { Text } from "@react-three/drei";
+import { Text } from '@webxr-jp/xrift-renderer/ui'
 
 import { Interactable } from "../../../../Interactable";
 

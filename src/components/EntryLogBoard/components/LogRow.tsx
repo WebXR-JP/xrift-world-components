@@ -4,7 +4,7 @@
  * 入退室ログの1行分を3D空間にレンダリングする。
  * [アバター] [時刻] [名前] [ラベル]
  */
-import { Text } from '@react-three/drei'
+import { Text } from '@webxr-jp/xrift-renderer/ui'
 
 import { type Colors, type Labels, type LogEntry } from '../types'
 import { AvatarIcon } from './AvatarIcon'

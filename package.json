@@ -1,6 +1,6 @@
 {
   "name": "@xrift/world-components",
-  "version": "0.72.0",
+  "version": "0.73.0-r3f10.0",
   "description": "Shared components and utilities for Xrift worlds",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -36,13 +36,15 @@
   },
   "homepage": "https://github.com/WebXR-JP/xrift-world-components#readme",
   "peerDependencies": {
-    "@react-three/drei": "^10.0.0",
-    "@react-three/fiber": "^9.0.0",
+    "@react-three/drei": ">=11.0.0-alpha.0",
+    "@react-three/fiber": ">=10.0.0-alpha.0",
     "@react-three/rapier": "^2.0.0",
     "@react-three/uikit": "^1.0.0",
+    "@react-three/xr": ">=7.0.0-alpha.0",
+    "@webxr-jp/xrift-renderer": ">=0.7.0",
     "hls.js": "^1.5.0",
     "react": "^19.0.0",
-    "three": ">=0.176.0"
+    "three": ">=0.187.0"
   },
   "peerDependenciesMeta": {
     "@react-three/rapier": {
@@ -57,25 +59,38 @@
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
-    "@react-three/drei": "^10.7.6",
-    "@react-three/fiber": "^9.4.0",
+    "@react-three/drei": "11.0.0-alpha.8",
+    "@react-three/fiber": "10.0.0-beta.1",
     "@react-three/rapier": "^2.2.0",
     "@react-three/test-renderer": "^9.1.1",
-    "@react-three/uikit": "^1.0.62",
+    "@pmndrs/pointer-events": "file:../react-three-xr-webgpu/dist-packs/pmndrs-pointer-events-7.0.0-webgpu.0.tgz",
+    "@pmndrs/uikit": "file:../react-three-uikit-webgpu/dist-packs/pmndrs-uikit-1.0.79-r3f10.0.tgz",
+    "@pmndrs/xr": "file:../react-three-xr-webgpu/dist-packs/pmndrs-xr-7.0.0-webgpu.0.tgz",
+    "@react-three/uikit": "file:../react-three-uikit-webgpu/dist-packs/react-three-uikit-1.0.79-r3f10.0.tgz",
+    "@react-three/xr": "file:../react-three-xr-webgpu/dist-packs/react-three-xr-7.0.0-webgpu.0.tgz",
     "@triplex/api": "^0.1.4",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
-    "@types/three": "^0.185.0",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.0.1",
+    "@webxr-jp/xrift-renderer": "file:../xrift-renderer/webxr-jp-xrift-renderer-0.7.0.tgz",
     "jsdom": "^28.0.0",
     "react-dom": "^19.2.0",
-    "three": "^0.185.0",
+    "three": "^0.187.0",
     "typescript": "^5.6.3",
+    "vite": "^8.0.1",
     "vitest": "^4.0.17"
   },
   "dependencies": {
     "@iwer/devui": "^2.8.0",
-    "@react-three/xr": "^6.6.31",
     "iwer": "^2.8.0"
+  },
+  "overrides": {
+    "three": "$three",
+    "@pmndrs/xr": "file:../react-three-xr-webgpu/dist-packs/pmndrs-xr-7.0.0-webgpu.0.tgz",
+    "@pmndrs/pointer-events": "file:../react-three-xr-webgpu/dist-packs/pmndrs-pointer-events-7.0.0-webgpu.0.tgz",
+    "@pmndrs/uikit": "file:../react-three-uikit-webgpu/dist-packs/pmndrs-uikit-1.0.79-r3f10.0.tgz",
+    "@pmndrs/msdfonts": "file:../react-three-uikit-webgpu/dist-packs/pmndrs-msdfonts-1.0.79-r3f10.0.tgz",
+    "@pmndrs/uikit-pub-sub": "file:../react-three-uikit-webgpu/dist-packs/pmndrs-uikit-pub-sub-1.0.79-r3f10.0.tgz"
   }
 }

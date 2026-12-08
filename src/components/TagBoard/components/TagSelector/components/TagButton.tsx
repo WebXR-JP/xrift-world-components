@@ -3,7 +3,7 @@
  *
  * タグ選択ボタン。選択状態のチェックマーク表示を含む。
  */
-import { Text } from "@react-three/drei";
+import { Text } from '@webxr-jp/xrift-renderer/ui'
 
 import { Interactable } from "../../../../Interactable";
 import { TagChip } from "../../TagChip";

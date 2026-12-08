@@ -1,4 +1,4 @@
-import { Text } from '@react-three/drei'
+import { Text } from '@webxr-jp/xrift-renderer/ui'
 import { memo, useCallback, useMemo } from 'react'
 import * as THREE from 'three'
 import { useScreenShareContext } from '../../contexts/ScreenShareContext'

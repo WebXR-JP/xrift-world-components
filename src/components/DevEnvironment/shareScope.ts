@@ -36,11 +36,16 @@ const SHARED_IMPORTS: Array<[name: FederationSharedName, load: () => Promise<unk
   ['three/addons/loaders/GLTFLoader.js', () => import('three/examples/jsm/loaders/GLTFLoader.js')],
   ['three/addons/loaders/DRACOLoader.js', () => import('three/examples/jsm/loaders/DRACOLoader.js')],
   ['three/addons/loaders/KTX2Loader.js', () => import('three/examples/jsm/loaders/KTX2Loader.js')],
+  ['three/webgpu', () => import('three/webgpu')],
+  ['three/tsl', () => import('three/tsl')],
   ['@react-three/fiber', () => import('@react-three/fiber')],
   ['@react-three/rapier', () => import('@react-three/rapier')],
   ['@react-three/drei', () => import('@react-three/drei')],
+  ['@react-three/drei/webgpu', () => import('@react-three/drei/webgpu')],
   ['@react-three/uikit', () => import('@react-three/uikit')],
   ['@pmndrs/uikit', () => import('@pmndrs/uikit')],
+  ['@webxr-jp/xrift-renderer', () => import('@webxr-jp/xrift-renderer')],
+  ['@webxr-jp/xrift-renderer/ui', () => import('@webxr-jp/xrift-renderer/ui')],
   // 自分自身。アイテムの useItem / Interactable などがワールドと同じ Context を見るために必須
   ['@xrift/world-components', () => import('../../index')],
 ]

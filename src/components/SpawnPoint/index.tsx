@@ -1,43 +1,14 @@
-import { type FC, useRef } from 'react'
-import { shaderMaterial } from '@react-three/drei'
-import { extend, useFrame } from '@react-three/fiber'
+import { type FC, useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { DoubleSide, Euler, Group, Quaternion, Vector3 } from 'three'
+import { float, uv } from 'three/tsl'
+import { MeshBasicNodeMaterial } from 'three/webgpu'
 import { useSpawnPointContext } from '../../contexts/SpawnPointContext'
 
 // ワールド座標取得用の一時変数（毎フレーム生成を避けるため）
 const _worldPos = new Vector3()
 const _worldQuat = new Quaternion()
 const _euler = new Euler()
-
-const GradientCylinderMaterial = shaderMaterial(
-  { color: [0, 1, 0.53], opacity: 0.5 },
-  // vertex shader
-  `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `,
-  // fragment shader
-  `
-    uniform vec3 color;
-    uniform float opacity;
-    varying vec2 vUv;
-    void main() {
-      float alpha = opacity * (1.0 - vUv.y);
-      gl_FragColor = vec4(color, alpha);
-    }
-  `
-)
-
-extend({ GradientCylinderMaterial })
-
-declare module '@react-three/fiber' {
-  interface ThreeElements {
-    gradientCylinderMaterial: React.JSX.IntrinsicElements['shaderMaterial']
-  }
-}
 
 export interface SpawnPointProps {
   /** スポーン位置 [x, y, z] */
@@ -98,18 +69,32 @@ export const SpawnPoint: FC<SpawnPointProps> = ({
   // Vite以外の環境では import.meta.env が存在しない可能性があるため安全にアクセス
   const isDev = typeof import.meta !== 'undefined' && import.meta.env?.DEV
 
+  const gradientMaterial = useMemo(() => {
+    if (!isDev) return null
+    const material = new MeshBasicNodeMaterial({
+      color: '#00ff87',
+      transparent: true,
+      side: DoubleSide,
+      depthWrite: false,
+    })
+    material.opacityNode = float(0.5).mul(float(1).sub(uv().y))
+    return material
+  }, [isDev])
+
+  useEffect(() => {
+    return () => {
+      gradientMaterial?.dispose()
+    }
+  }, [gradientMaterial])
+
   return (
     <group ref={groupRef} position={position} rotation={[0, yawRad, 0]}>
-      {isDev && (
+      {isDev && gradientMaterial && (
         <>
           {/* 半透明の円柱（下から上にかけて透明度が増す） */}
           <mesh position={[0, 0.375, 0]}>
             <cylinderGeometry args={[0.5, 0.5, 0.75, 32, 1, true]} />
-            <gradientCylinderMaterial
-              transparent
-              side={DoubleSide}
-              depthWrite={false}
-            />
+            <primitive object={gradientMaterial} attach="material" />
           </mesh>
 
           {/* 矢印（向きを示す） */}

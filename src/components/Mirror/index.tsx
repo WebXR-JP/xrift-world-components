@@ -98,7 +98,7 @@ export function Mirror({
   // （共有すると、片方の理由で擬似ミラーになっているだけで、もう片方まで戻りにくくなる）
   const largeEnoughRef = useRef(true)
   const nearEnoughRef = useRef(true)
-  const gl = useThree((s) => s.gl)
+  const renderer = useThree((s) => s.renderer)
   const fullRect = useMemo(
     () => ({ minX: -size[0] / 2, maxX: size[0] / 2, minY: -size[1] / 2, maxY: size[1] / 2 }),
     [size[0], size[1]],
@@ -159,7 +159,7 @@ export function Mirror({
       }
     }
 
-    if (!isWebGPURenderer(gl)) {
+    if (!isWebGPURenderer(renderer)) {
       return mountMirror()
     }
 
@@ -179,24 +179,26 @@ export function Mirror({
       cancelled = true
       cleanup?.()
     }
-  }, [size[0], size[1], color, textureResolution, gl])
+  }, [size[0], size[1], color, textureResolution, renderer])
 
   // 反射 ↔ 擬似ミラーの切り替え。
   // 離れると反射の解像度は MirrorReflector が自動で下げるので、擬似ミラーにするのは
   // 画面上で十分小さくなったときだけ（lodDistance の指定があれば、その距離でも切り替える）。
   // 反射を描くカメラのレイヤー（鏡には頭部込みの全身を映す）も MirrorReflector が設定する
-  useFrame(({ camera, gl }) => {
+  useFrame(({ camera, renderer }) => {
     const reflector = reflectorRef.current
     const fallback = fallbackRef.current
     if (!reflector || !fallback || !groupRef.current) return
 
     // VR では片目のカメラで測る（描く範囲の大きさも片目ぶん）
-    const xrEye = gl.xr.isPresenting ? gl.xr.getCamera().cameras[0] : undefined
+    const xrEye = renderer.xr.isPresenting ? renderer.xr.getCamera().cameras[0] : undefined
     const viewer = xrEye ?? camera
-    const viewportWidth = xrEye?.viewport ? xrEye.viewport.z : gl.getDrawingBufferSize(_bufferSize).x
+    const viewportWidth = xrEye?.viewport
+      ? xrEye.viewport.z
+      : renderer.getDrawingBufferSize(_bufferSize).x
     const viewportHeight = xrEye?.viewport
       ? xrEye.viewport.w
-      : gl.getDrawingBufferSize(_bufferSize).y
+      : renderer.getDrawingBufferSize(_bufferSize).y
 
     // 置いた直後は、まだ一度も描かれておらず行列が更新されていない
     reflector.updateWorldMatrix(true, false)

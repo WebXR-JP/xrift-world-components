@@ -152,11 +152,11 @@ export const PortalThumbnail = ({ thumbnailUrl, portalRadius }: Props) => {
 
   const baseY = portalRadius * 0.15 + 0.15 + portalRadius * 0.7
 
-  useFrame(({ clock }) => {
+  useFrame(({ elapsed }) => {
     if (!meshRef.current) return
-    meshRef.current.position.y = baseY + Math.sin(clock.getElapsedTime()) * 0.05
+    meshRef.current.position.y = baseY + Math.sin(elapsed) * 0.05
     if (materialRef.current) {
-      materialRef.current.uniforms.uTime.value = clock.getElapsedTime()
+      materialRef.current.uniforms.uTime.value = elapsed
     }
   })
 

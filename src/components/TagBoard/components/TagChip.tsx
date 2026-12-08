@@ -4,7 +4,7 @@
  * タグを表示するシンプルなチップUI。
  * 色付きのプレーン + 表裏両面にラベルテキストを表示します。
  */
-import { Text } from '@react-three/drei'
+import { Text } from '@webxr-jp/xrift-renderer/ui'
 import { DoubleSide } from 'three'
 
 import { type Tag } from '../types'

@@ -26,11 +26,16 @@ export const FEDERATION_SHARED_VERSIONS = {
   'three/addons/loaders/GLTFLoader.js': '0.0.0',
   'three/addons/loaders/DRACOLoader.js': '0.0.0',
   'three/addons/loaders/KTX2Loader.js': '0.0.0',
-  '@react-three/fiber': '9.3.0',
+  'three/webgpu': '0.0.0',
+  'three/tsl': '0.0.0',
+  '@react-three/fiber': '10.0.0-beta.1',
   '@react-three/rapier': '2.1.0',
-  '@react-three/drei': '10.7.3',
+  '@react-three/drei': '11.0.0-alpha.8',
+  '@react-three/drei/webgpu': '0.0.0',
   '@react-three/uikit': '1.0.64',
   '@pmndrs/uikit': '1.0.64',
+  '@webxr-jp/xrift-renderer': '0.7.0',
+  '@webxr-jp/xrift-renderer/ui': '0.0.0',
   '@xrift/world-components': '0.1.0',
 } as const satisfies Record<string, string>
 

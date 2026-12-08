@@ -34,7 +34,8 @@ const SNAP_ANGLE_RAD = (SNAP_ANGLE_DEG * Math.PI) / 180
  */
 export function DevXRInput({ inputRef, originRef, canInteract }: Props) {
   const session = useXR((s) => s.session)
-  const { gl, camera } = useThree()
+  const renderer = useThree((s) => s.renderer)
+  const camera = useThree((s) => s.camera)
   const { interactableObjects } = useXRift()
   const left = useXRInputSourceState('controller', 'left')
   const right = useXRInputSourceState('controller', 'right')
@@ -59,7 +60,7 @@ export function DevXRInput({ inputRef, originRef, canInteract }: Props) {
     if (!session) return
     const handleSelectStart = (event: XRInputSourceEvent) => {
       const origin = originRef.current
-      const referenceSpace = gl.xr.getReferenceSpace()
+      const referenceSpace = renderer.xr.getReferenceSpace()
       if (!origin || !referenceSpace || !canInteract(event.inputSource.handedness)) return
       let pose: XRPose | undefined
       try {
@@ -87,7 +88,7 @@ export function DevXRInput({ inputRef, originRef, canInteract }: Props) {
     }
     session.addEventListener('selectstart', handleSelectStart)
     return () => session.removeEventListener('selectstart', handleSelectStart)
-  }, [session, gl, originRef, canInteract, interactableObjects])
+  }, [session, renderer, originRef, canInteract, interactableObjects])
 
   useFrame(() => {
     const input = inputRef.current
@@ -108,8 +109,10 @@ export function DevXRInput({ inputRef, originRef, canInteract }: Props) {
 
     // 入った直後、ヘッドセットの姿勢が届いてから一度だけ、画面で向いていた方角へ合わせる
     if (!alignedRef.current) {
-      const referenceSpace = gl.xr.getReferenceSpace()
-      const viewerPose = referenceSpace ? gl.xr.getFrame()?.getViewerPose(referenceSpace) : undefined
+      const referenceSpace = renderer.xr.getReferenceSpace()
+      const viewerPose = referenceSpace
+        ? renderer.xr.getFrame()?.getViewerPose(referenceSpace)
+        : undefined
       if (!viewerPose) return
       const o = viewerPose.transform.orientation
       const headYaw = eulerRef.current.setFromQuaternion(quatRef.current.set(o.x, o.y, o.z, o.w), 'YXZ').y

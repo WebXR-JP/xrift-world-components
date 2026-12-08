@@ -282,12 +282,13 @@ export function DevEnvironment({
       : RESPAWN_Y_THRESHOLD)
 
   const outputBufferType = toThreeOutputBufferType(outputBufferTypeStr)
-  const glProps = useMemo(
-    () =>
-      outputBufferType
-        ? { preserveDrawingBuffer: true, stencil: true, outputBufferType }
-        : { preserveDrawingBuffer: true, stencil: true },
-    [outputBufferType],
+  const rendererProps = useMemo(
+    () => ({
+      stencil: true,
+      shadows: shadows ? { type: PCFShadowMap } : false,
+      ...(outputBufferType ? { outputBufferType } : {}),
+    }),
+    [outputBufferType, shadows],
   )
 
   const cameraPosition = camera?.position ?? spawnPosition
@@ -298,14 +299,13 @@ export function DevEnvironment({
   return (
     <div style={containerStyle}>
       <Canvas
-        shadows={shadows ? { type: PCFShadowMap } : false}
         camera={{
           position: cameraPosition,
           fov: cameraFov,
           near: cameraNear,
           far: cameraFar,
         }}
-        gl={glProps}
+        renderer={rendererProps}
       >
         <XR store={xrStore}>
           <XROrigin ref={xrOriginRef} />

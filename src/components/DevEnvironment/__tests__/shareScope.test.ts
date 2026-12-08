@@ -13,9 +13,12 @@ describe('buildDevShareScope', () => {
       [
         '@pmndrs/uikit',
         '@react-three/drei',
+        '@react-three/drei/webgpu',
         '@react-three/fiber',
         '@react-three/rapier',
         '@react-three/uikit',
+        '@webxr-jp/xrift-renderer',
+        '@webxr-jp/xrift-renderer/ui',
         '@xrift/world-components',
         'react',
         'react/jsx-runtime',
@@ -23,6 +26,8 @@ describe('buildDevShareScope', () => {
         'three/addons/loaders/DRACOLoader.js',
         'three/addons/loaders/GLTFLoader.js',
         'three/addons/loaders/KTX2Loader.js',
+        'three/tsl',
+        'three/webgpu',
       ].sort(),
     )
     // 版キーは正本の表と一致する（本番の xrift-frontend も同じ表を使う）
