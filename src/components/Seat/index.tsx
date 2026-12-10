@@ -22,7 +22,7 @@ export type { Props as SeatProps, SeatExitOffset } from './types'
  * 親の group・乗り物・回転台の下に置いても、動いても傾いても、そのまま追従する。
  *
  * `onControlInput` を渡すとその座席は運転席になり、自分が座っている間だけ
- * 操縦入力が毎フレーム届く。`buttonInput` を付けるとボタンも届く（ジャンプで降りなくなる）。
+ * 操縦入力（ボタンも含む）が毎フレーム届く。
  *
  * 座る・追従・降車・同期はプラットフォーム側（SeatContext の実装）が担う。
  * DevEnvironment では単独プレイヤー用の実装が入っているので、そのまま座って試せる
@@ -34,7 +34,6 @@ export const Seat: FC<Props> = ({
   onEnter,
   onLeave,
   onControlInput,
-  buttonInput = false,
   interactionText = DEFAULT_INTERACTION_TEXT,
   enabled = true,
   children,
@@ -52,8 +51,6 @@ export const Seat: FC<Props> = ({
   exitOffsetRef.current = exitOffset
   const onControlInputRef = useRef(onControlInput)
   onControlInputRef.current = onControlInput
-  const buttonInputRef = useRef(buttonInput)
-  buttonInputRef.current = buttonInput
   // <Vehicle> の中なら、運転席の入力は乗り物側の onDrive へ流す
   const vehicleSlot = useVehicleSlot()
   const vehicleSlotRef = useRef(vehicleSlot)
@@ -78,7 +75,7 @@ export const Seat: FC<Props> = ({
     // ref 経由で呼ぶので、ハンドラを毎レンダー作り直しても登録し直しにならない。
     // 運転席なら乗り物へ、そうでなければ作者の onControlInput へ流す
     const callControlInput = (rawInput: SeatControlInput, delta: number) => {
-      const input = normalizeControlInput(rawInput, buttonInputRef.current)
+      const input = normalizeControlInput(rawInput)
       if (isDriverSeat()) vehicleSlotRef.current?.handleControlInput(input, delta)
       onControlInputRef.current?.(input, delta)
     }
@@ -99,10 +96,6 @@ export const Seat: FC<Props> = ({
       // 「座席が消えた」と判定されてその場で立たされてしまう
       get drivesVehicleId() {
         return isDriverSeat() ? vehicleSlotRef.current?.vehicleId : undefined
-      },
-      // 同じく getter。着席中に付け外ししても登録し直さない
-      get buttonInput() {
-        return buttonInputRef.current
       },
     }
     registerSeat(id, entry)

@@ -144,19 +144,13 @@ describe('normalizeControlInput', () => {
   const pressed = { primary: true, secondary: true }
   const released = { primary: false, secondary: false }
 
-  it('buttonInput の座席ではボタンをそのまま渡す', () => {
-    const input = normalizeControlInput({ forward: 1, right: 0, buttons: pressed }, true)
+  it('ボタンをそのまま渡す', () => {
+    const input = normalizeControlInput({ forward: 1, right: 0, buttons: pressed })
     expect(input).toEqual({ forward: 1, right: 0, buttons: pressed })
-  })
-
-  it('buttonInput でない座席ではボタンを渡さない（ジャンプで降りる操作と取り合わない）', () => {
-    const input = normalizeControlInput({ forward: 0, right: -1, buttons: pressed }, false)
-    expect(input.buttons).toEqual(released)
-    expect(input.right).toBe(-1)
   })
 
   it('buttons を送らない古いプラットフォームでも false で埋める', () => {
     const legacy = { forward: 0, right: 0 } as unknown as Parameters<typeof normalizeControlInput>[0]
-    expect(normalizeControlInput(legacy, true).buttons).toEqual(released)
+    expect(normalizeControlInput(legacy).buttons).toEqual(released)
   })
 })

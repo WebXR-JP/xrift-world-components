@@ -261,12 +261,10 @@ export function PhysicsPlayer({
       const vrOrigin = getVROrigin()
       const spacePressed =
         keys.has('Space') || keys.has(' ') || keys.has('KeyE') || keys.has('e') || vr.jump || touch.jump
-      // ボタンをゲームに渡す座席では、ジャンプで降りない（Space は primary として渡す）
-      const buttonInput = entry.buttonInput === true
       // Esc の長押しで降りる（本番のメニューのボタンの長押しに当たる）
       leaveHoldRef.current = advanceLeaveHold(leaveHoldRef.current, keys.has('Escape'), delta)
 
-      // 着席した瞬間は押しっぱなしの Space を降車エッジとして拾わない
+      // 着席した瞬間の Space を覚えておく（立ったあとのジャンプのエッジ検出に使う）
       if (prevSeatIdRef.current !== seatId) {
         prevSeatIdRef.current = seatId
         prevSpaceRef.current = spacePressed
@@ -293,11 +291,11 @@ export function PhysicsPlayer({
         }
         prevSeatQuatRef.current.copy(seatQuatRef.current)
       } else if (
-        (!buttonInput && spacePressed && !prevSpaceRef.current) ||
         leaveHoldRef.current >= DEV_LEAVE_HOLD_SECONDS ||
         seatStore.consumeLeaveRequest()
       ) {
-        // 降車（Space のエッジ・Esc の長押し・useLeaveSeat）。足元を降車位置に置き、重力を復帰させる
+        // 降車（Esc の長押し・useLeaveSeat）。座っている間の Space は座席の primary に使う。
+        // 足元を降車位置に置き、重力を復帰させる
         leaveHoldRef.current = 0
         const exit = entry.getExitPosition()
         rb.setTranslation(
