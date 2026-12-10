@@ -8,6 +8,7 @@ import {
   moveIntentFromKeys,
   seatContactOffsetFromHipBone,
   toSeatControlInput,
+  advanceLeaveHold,
 } from '../utils'
 
 const IDENTITY_SURFACE: SeatSurface = {
@@ -41,7 +42,16 @@ describe('moveIntentFromKeys', () => {
 
 describe('toSeatControlInput', () => {
   it('Z の符号が反転する（W → forward が +1）', () => {
-    expect(toSeatControlInput({ x: 0, z: -1 })).toEqual({ forward: 1, right: 0 })
+    expect(toSeatControlInput({ x: 0, z: -1 })).toEqual({
+      forward: 1,
+      right: 0,
+      buttons: { primary: false, secondary: false },
+    })
+  })
+
+  it('ボタンを渡せる', () => {
+    const buttons = { primary: true, secondary: false }
+    expect(toSeatControlInput({ x: 0, z: 0 }, buttons).buttons).toEqual(buttons)
   })
 
   it('X はそのまま（D → right が +1）', () => {
@@ -114,5 +124,16 @@ describe('computeSeatedEyePosition', () => {
     expect(out.x).toBeCloseTo(1)
     expect(out.y).toBeCloseTo(2.765)
     expect(out.z).toBeCloseTo(2.85)
+  })
+})
+
+describe('advanceLeaveHold', () => {
+  it('押している間は秒数を足し、離すと 0 に戻す', () => {
+    expect(advanceLeaveHold(0.5, true, 0.1)).toBeCloseTo(0.6)
+    expect(advanceLeaveHold(0.5, false, 0.1)).toBe(0)
+  })
+
+  it('負の delta では減らさない', () => {
+    expect(advanceLeaveHold(0.5, true, -1)).toBe(0.5)
   })
 })

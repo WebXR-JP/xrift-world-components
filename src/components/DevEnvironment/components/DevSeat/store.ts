@@ -24,6 +24,11 @@ export interface DevSeatStore {
   sit: (seatId: string) => void
   /** 立ち上がる */
   standUp: () => void
+  /**
+   * 降りる要求（`useLeaveSeat()` から）を取り出す。PhysicsPlayer が毎フレーム呼び、
+   * 要求があればジャンプで降りたときと同じ降り方をする（体の置き直しは PhysicsPlayer にしかできない）
+   */
+  consumeLeaveRequest: () => boolean
   /** <Seat> / <Vehicle> に渡す SeatContext の実装 */
   contextValue: SeatContextValue
 }
@@ -33,6 +38,7 @@ export function createDevSeatStore(): DevSeatStore {
   const vehicleRegistry = new Map<string, VehicleEntry>()
   const listeners = new Set<() => void>()
   let seatId: string | null = null
+  let leaveRequested = false
 
   const getOccupantId = (seatIdToCheck: string): string | null =>
     seatIdToCheck === seatId ? DEV_LOCAL_USER_ID : null
@@ -55,6 +61,7 @@ export function createDevSeatStore(): DevSeatStore {
   const standUp = () => {
     if (seatId === null) return
     seatId = null
+    leaveRequested = false
     notify()
   }
 
@@ -78,6 +85,9 @@ export function createDevSeatStore(): DevSeatStore {
     // 単独プレイヤーなので他人が運転してくることはない。
     // 自分が運転している乗り物は自分の onDrive の結果をそのまま使うため常に null
     getRemoteVehiclePose: (_vehicleId: string): VehiclePose | null => null,
+    leaveSeat: () => {
+      if (seatId !== null) leaveRequested = true
+    },
   }
 
   return {
@@ -87,6 +97,11 @@ export function createDevSeatStore(): DevSeatStore {
     getSeatId: () => seatId,
     sit,
     standUp,
+    consumeLeaveRequest: () => {
+      const requested = leaveRequested
+      leaveRequested = false
+      return requested
+    },
     contextValue,
   }
 }

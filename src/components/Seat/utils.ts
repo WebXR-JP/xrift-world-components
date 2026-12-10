@@ -1,7 +1,11 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import type { Position3D } from '../../types/movement'
 import type { SeatSurface } from '../../contexts/SeatContext'
-import type { SeatOccupant } from '../../contexts/SeatContext'
+import type {
+  SeatControlButtons,
+  SeatControlInput,
+  SeatOccupant,
+} from '../../contexts/SeatContext'
 import type { SeatExitOffset } from './types'
 import { DEFAULT_EXIT_OFFSET } from './constants'
 
@@ -74,4 +78,20 @@ export function diffSeatOccupancy(
     ...(previous !== null ? { leave: toOccupant(previous) } : {}),
     ...(next !== null ? { enter: toOccupant(next) } : {}),
   }
+}
+
+const NO_BUTTONS: SeatControlButtons = { primary: false, secondary: false }
+
+/**
+ * プラットフォームから来た操縦入力を整える。
+ * buttonInput でない座席ではボタンを渡さない（primary はジャンプと同じボタンで、
+ * 普通の椅子では降りる操作に使われるため）。buttons を送らない古いプラットフォームでも
+ * 作者が `input.buttons.primary` を読めるよう false で埋める
+ */
+export function normalizeControlInput(
+  input: SeatControlInput,
+  buttonInput: boolean,
+): SeatControlInput {
+  const buttons = buttonInput && input.buttons ? input.buttons : NO_BUTTONS
+  return { forward: input.forward, right: input.right, buttons }
 }
