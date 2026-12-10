@@ -72,6 +72,11 @@ import {
   type ItemLoaderContextValue,
   ItemLoaderProvider,
 } from './ItemLoaderContext'
+import {
+  createDefaultWorldAudioImplementation,
+  type WorldAudioContextValue,
+  WorldAudioProvider,
+} from './WorldAudioContext'
 
 // デフォルトの画面共有実装（開発環境用）
 const createDefaultScreenShareImplementation = (): ScreenShareContextValue => ({
@@ -211,6 +216,11 @@ interface Props {
    */
   itemLoaderImplementation?: ItemLoaderContextValue
   /**
+   * ワールドの音の出口（AudioContext とつなぎ先）の実装（オプション）
+   * 指定しない場合はデフォルト実装（AudioContext を1つ作り、音量を変えずに出す）が使用される
+   */
+  worldAudioImplementation?: WorldAudioContextValue
+  /**
    * アイテムの配置状態（オプション）
    * 'preview': プレビュー中、'placed': 設置済み
    * 指定しない場合は Provider をスキップ（フォールバックで 'placed' が返る）
@@ -258,6 +268,7 @@ export const XRiftProvider = ({
   serverClockImplementation,
   viewpointImplementation,
   itemLoaderImplementation,
+  worldAudioImplementation,
   placementMode,
   children,
 }: Props) => {
@@ -348,6 +359,12 @@ export const XRiftProvider = ({
     [itemLoaderImplementation],
   )
 
+  // ワールドの音の出口の実装（指定がない場合はデフォルト実装 = 自前の AudioContext 1つ）
+  const worldAudioImpl = useMemo(
+    () => worldAudioImplementation ?? createDefaultWorldAudioImplementation(),
+    [worldAudioImplementation],
+  )
+
   // オブジェクトの登録
   const registerInteractable = useCallback((object: Object3D) => {
     interactableObjects.add(object)
@@ -385,6 +402,7 @@ export const XRiftProvider = ({
     [ServerClockProvider, { value: serverClockImpl }],
     [ViewpointProvider, { value: viewpointImpl }],
     [ItemLoaderProvider, { value: itemLoaderImpl }],
+    [WorldAudioProvider, { value: worldAudioImpl }],
   ]
 
   if (placementMode) {

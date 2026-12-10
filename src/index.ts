@@ -203,6 +203,14 @@ export {
   type AudioVolumeContextValue,
 } from './contexts/AudioVolumeContext'
 
+export {
+  WorldAudioContext,
+  WorldAudioProvider,
+  useWorldAudioContext,
+  createDefaultWorldAudioImplementation,
+  type WorldAudioContextValue,
+} from './contexts/WorldAudioContext'
+
 // Components
 export {
   Interactable,
@@ -326,6 +334,7 @@ export {
   SYNC_RATE_LIMIT,
 } from './components/VideoScreen/constants'
 export { useVoiceVolumeOverride, useAudioVolume } from './hooks/useAudioVolume'
+export { useWorldAudio } from './hooks/useWorldAudio'
 export { useDefaultFont, type FontLocale } from './hooks/useDefaultFont'
 
 // Constants

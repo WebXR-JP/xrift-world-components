@@ -1,18 +1,21 @@
 import { useEffect, useRef } from 'react'
+import { useWorldAudio } from './useWorldAudio'
 
 interface AudioConnection {
-  audioContext: AudioContext
   gainNode: GainNode
   source: MediaElementAudioSourceNode
 }
 
-// グローバルなWeakMapで各MediaElementの接続を追跡
-// 一度createMediaElementSourceで接続したMediaElementは他のAudioContextに再接続できないため
+// 各 MediaElement の接続を覚えておく。
+// createMediaElementSource に渡せるのは1要素につき1回だけなので、要素が生きている間は消さない
+// （付け外しのたびに作り直すと2回目が例外になり、音が出なくなる）
 const audioConnections = new WeakMap<HTMLMediaElement, AudioConnection>()
 
 /**
  * Web Audio API を使用して HTMLMediaElement（video/audio）の音量を制御するフック
  * iOSでは HTMLMediaElement.volume が読み取り専用のため、GainNode を使用して音量を制御する
+ *
+ * 音はワールドの音の出口（useWorldAudio）へつなぐ。AudioContext は要素ごとに作らず、共有の1つを使う
  *
  * @param mediaElement - 音量を制御する HTMLVideoElement または HTMLAudioElement
  * @param volume - 音量（0〜1）
@@ -21,123 +24,70 @@ export const useWebAudioVolume = (
   mediaElement: HTMLVideoElement | HTMLAudioElement | null,
   volume: number
 ) => {
+  const worldAudio = useWorldAudio()
   const gainNodeRef = useRef<GainNode | null>(null)
 
-  // AudioContext のセットアップと接続
+  // 接続のセットアップ
   useEffect(() => {
     if (!mediaElement) {
       gainNodeRef.current = null
       return
     }
 
-    // 既存の接続があれば再利用
-    const existingConnection = audioConnections.get(mediaElement)
-    if (existingConnection) {
-      gainNodeRef.current = existingConnection.gainNode
-      // suspended状態なら resume
-      if (existingConnection.audioContext.state === 'suspended') {
-        existingConnection.audioContext.resume().catch(() => {
-          // resume 失敗は無視
-        })
+    let audioContext: AudioContext
+    let connection: AudioConnection
+    try {
+      audioContext = worldAudio.getContext()
+
+      const existingConnection = audioConnections.get(mediaElement)
+      if (existingConnection) {
+        connection = existingConnection
+      } else {
+        // 接続: source -> gain（-> 出口は下でつなぐ）
+        const source = audioContext.createMediaElementSource(mediaElement)
+        const gainNode = audioContext.createGain()
+        source.connect(gainNode)
+        connection = { gainNode, source }
+        audioConnections.set(mediaElement, connection)
       }
+
+      connection.gainNode.gain.value = Math.max(0, Math.min(1, volume))
+      connection.gainNode.connect(worldAudio.getDestination())
+      gainNodeRef.current = connection.gainNode
+    } catch (error) {
+      console.error('Failed to setup Web Audio API:', error)
       return
     }
 
-    const setupAudioContext = () => {
-      // 既に接続済みかもう一度確認
-      if (audioConnections.has(mediaElement)) {
-        const connection = audioConnections.get(mediaElement)!
-        gainNodeRef.current = connection.gainNode
-        return
-      }
-
-      try {
-        // Web Audio API を使用（iOS対応）
-        const AudioContextClass =
-          window.AudioContext ||
-          (window as unknown as { webkitAudioContext: typeof AudioContext })
-            .webkitAudioContext
-        const audioContext = new AudioContextClass()
-
-        // GainNode で音量制御
-        const gainNode = audioContext.createGain()
-        gainNode.gain.value = volume
-        gainNodeRef.current = gainNode
-
-        // MediaElement をソースとして接続
-        const source = audioContext.createMediaElementSource(mediaElement)
-
-        // 接続: source -> gain -> destination
-        source.connect(gainNode)
-        gainNode.connect(audioContext.destination)
-
-        // 接続情報をWeakMapに保存
-        audioConnections.set(mediaElement, {
-          audioContext,
-          gainNode,
-          source,
-        })
-
-        // AudioContext が suspended の場合は resume
-        if (audioContext.state === 'suspended') {
-          audioContext.resume().catch(() => {
-            // resume 失敗は無視
-          })
-        }
-      } catch (error) {
-        // 既に接続済みの場合のエラーは無視
-        if (error instanceof DOMException && error.name === 'InvalidStateError') {
-          // 既存の接続を探す（念のため）
-          const connection = audioConnections.get(mediaElement)
-          if (connection) {
-            gainNodeRef.current = connection.gainNode
-          }
-          return
-        }
-        console.error('Failed to setup Web Audio API:', error)
-      }
+    // AudioContext が suspended の場合は resume（ユーザーインタラクション後でないと動かないことがある）
+    const resumeIfSuspended = () => {
+      if (audioContext.state !== 'suspended') return
+      audioContext.resume().catch(() => {
+        // resume 失敗は無視
+      })
     }
 
-    // ユーザーインタラクション後に AudioContext を開始する必要がある場合がある
-    const handleInteraction = () => {
-      const connection = audioConnections.get(mediaElement)
-      if (!connection) {
-        setupAudioContext()
-      } else if (connection.audioContext.state === 'suspended') {
-        connection.audioContext.resume().catch(() => {
-          // resume 失敗は無視
-        })
-      }
-    }
-
-    // 初回セットアップを試みる
-    setupAudioContext()
+    resumeIfSuspended()
 
     // インタラクションイベントでの再試行
-    document.addEventListener('click', handleInteraction)
-    document.addEventListener('touchstart', handleInteraction)
+    document.addEventListener('click', resumeIfSuspended)
+    document.addEventListener('touchstart', resumeIfSuspended)
 
     return () => {
-      document.removeEventListener('click', handleInteraction)
-      document.removeEventListener('touchstart', handleInteraction)
+      document.removeEventListener('click', resumeIfSuspended)
+      document.removeEventListener('touchstart', resumeIfSuspended)
 
-      // AudioContext のクリーンアップ
-      const connection = audioConnections.get(mediaElement)
-      if (connection) {
-        try {
-          connection.source.disconnect()
-          connection.gainNode.disconnect()
-          connection.audioContext.close().catch(() => {
-            // close 失敗は無視
-          })
-        } catch {
-          // disconnect エラーは無視
-        }
-        audioConnections.delete(mediaElement)
+      // 出口から外すだけ。AudioContext は共有なので close しない。
+      // source -> gain の接続は残し、同じ要素でもう一度使えるようにする
+      try {
+        connection.gainNode.disconnect()
+      } catch {
+        // disconnect エラーは無視
       }
       gainNodeRef.current = null
     }
-  }, [mediaElement])
+    // volume は下の effect で反映する（ここに入れると、音量を変えるたびにつなぎ直してしまう）
+  }, [mediaElement, worldAudio])
 
   // 音量変更時の処理
   useEffect(() => {
