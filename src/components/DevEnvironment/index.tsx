@@ -54,6 +54,15 @@ import { VRConfirmPanel } from './components/DevDialogs/VRConfirmPanel'
 import { DevXRInput } from './components/DevXR/DevXRInput'
 import { EnterVRButton } from './components/DevXR/EnterVRButton'
 import type { DevVRInput } from './components/DevXR/types'
+import { createDevDebugStore } from './components/DevDebug/store'
+import { RenderStatsCollector } from './components/DevDebug/RenderStatsCollector'
+import { DebugWindow } from './components/DevDebug/DebugWindow'
+import {
+  DashboardMenuButton,
+  DevDashboard,
+  TopRightButtons,
+  useOpenDashboardByEscape,
+} from './components/DevDashboard'
 
 const DEV_LOCAL_USER: User = {
   id: DEV_LOCAL_USER_ID,
@@ -162,6 +171,26 @@ export function DevEnvironment({
     () => createDevWorldStorage(createLocalStorageBackend(worldStorageKey)),
     [worldStorageKey],
   )
+  // デバッグウィンドウ（本番の設定にある「デバッグウィンドウ」と同じ中身）。統計は Canvas の中で集める
+  const [debugStore] = useState(createDevDebugStore)
+  const isDebugVisible = useSyncExternalStore(
+    debugStore.subscribe,
+    debugStore.isVisible,
+    () => false,
+  )
+  // ダッシュボード（本番と同じく右上の ☰ か Esc で開く）。今はデバッグウィンドウの切り替えだけを置いている
+  const [isDashboardOpen, setIsDashboardOpen] = useState(false)
+  const openDashboard = useCallback(() => setIsDashboardOpen(true), [])
+  const closeDashboard = useCallback(() => setIsDashboardOpen(false), [])
+  const canOpenDashboard = useCallback(() => {
+    const { confirm, textInput } = dialogStore.getState()
+    return confirm == null && textInput == null && xrStore.getState().session == null
+  }, [dialogStore, xrStore])
+  useOpenDashboardByEscape({
+    isOpen: isDashboardOpen,
+    canOpen: canOpenDashboard,
+    onOpen: openDashboard,
+  })
   const xrOriginRef = useRef<Group>(null)
   const isTextInputActive = useSyncExternalStore(
     dialogStore.subscribe,
@@ -309,6 +338,7 @@ export function DevEnvironment({
       >
         <XR store={xrStore}>
           <XROrigin ref={xrOriginRef} />
+          {isDebugVisible && <RenderStatsCollector store={debugStore} />}
           {/* VR 中はマウスで視点を回さない（エミュレーターの操作パネルのクリックでロックを取りに行かない） */}
         <PointerLockControls enabled={!isInVR && !isTouchMode} />
           <CenterRaycaster
@@ -376,7 +406,22 @@ export function DevEnvironment({
           onGrabToggle={handleTouchGrabToggle}
         />
       )}
-      <EnterVRButton store={xrStore} />
+      {!isInVR && (
+        <DebugWindow
+          store={debugStore}
+          movementRef={localMovementRef}
+          avatarHeight={DEV_AVATAR_HEIGHT}
+        />
+      )}
+      <TopRightButtons>
+        <EnterVRButton store={xrStore} />
+        {!isInVR && <DashboardMenuButton onOpen={openDashboard} showKeyHint={!isTouchMode} />}
+      </TopRightButtons>
+      <DevDashboard
+        isOpen={isDashboardOpen && !isInVR}
+        onClose={closeDashboard}
+        debugStore={debugStore}
+      />
       <ConfirmModal store={dialogStore} hidden={isInVR} />
       <TextInputOverlay store={dialogStore} />
     </div>

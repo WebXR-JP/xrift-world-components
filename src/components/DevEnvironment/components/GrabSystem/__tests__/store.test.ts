@@ -241,8 +241,6 @@ describe('使う（onUseStart / onUseEnd）', () => {
 
 describe('VR で掴む（grabVR）', () => {
   const hold = {
-    mode: 'ray' as const,
-    distance: 2,
     offsetPosition: { x: 0, y: 0, z: -2 },
     offsetQuaternion: { x: 0, y: 0, z: 0, w: 1 },
   }
@@ -274,17 +272,6 @@ describe('VR で掴む（grabVR）', () => {
       rotation: { x: 0, y: 1.2, z: 0 },
     })
     expect(store.getState().vrHold).toBeNull()
-  })
-
-  it('レイの先の距離を変えられる（持っていなければ何もしない）', () => {
-    const store = createDevGrabStore()
-    store.setVRHoldDistance(5)
-    expect(store.getState().vrHold).toBeNull()
-
-    store.contextValue.registerGrabbable('box', createEntry())
-    store.grabVR('box', 'right', hold)
-    store.setVRHoldDistance(4)
-    expect(store.getState().vrHold?.distance).toBe(4)
   })
 
   it('PC の G で掴んだときは右手・VR の持ち方なし', () => {
