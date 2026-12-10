@@ -1,5 +1,9 @@
 import { Quaternion, Vector3 } from 'three'
-import type { SeatControlInput, SeatSurface } from '../../../../contexts/SeatContext'
+import type {
+  SeatControlButtons,
+  SeatControlInput,
+  SeatSurface,
+} from '../../../../contexts/SeatContext'
 import type { Position3D } from '../../../../types/movement'
 import {
   DEV_SEAT_CAMERA_FORWARD_CLEARANCE,
@@ -47,8 +51,21 @@ export function moveIntentFromKeys(keys: ReadonlySet<string>): { x: number; z: n
  * **Z の符号が反転する**。入力層は前進を -Z（three.js の前方）で表すが、
  * 操縦入力は「前が +1」で表すため。X はどちらも右が + なのでそのまま
  */
-export function toSeatControlInput(intent: { x: number; z: number }): SeatControlInput {
-  return { forward: -intent.z, right: intent.x }
+export function toSeatControlInput(
+  intent: { x: number; z: number },
+  buttons: SeatControlButtons = NO_BUTTONS,
+): SeatControlInput {
+  return { forward: -intent.z, right: intent.x, buttons }
+}
+
+const NO_BUTTONS: SeatControlButtons = { primary: false, secondary: false }
+
+/**
+ * 長押しの経過秒数を1フレーム進める。離したら 0 に戻す
+ */
+export function advanceLeaveHold(heldSeconds: number, isHeld: boolean, delta: number): number {
+  if (!isHeld) return 0
+  return heldSeconds + Math.max(delta, 0)
 }
 
 /**

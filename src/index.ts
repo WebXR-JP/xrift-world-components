@@ -183,6 +183,7 @@ export {
   type SeatEntry,
   type SeatSurface,
   type SeatControlInput,
+  type SeatControlButtons,
   type SeatOccupant,
   type VehicleEntry,
   type VehiclePose,
@@ -310,6 +311,7 @@ export { useSpawnPoint } from './hooks/useSpawnPoint'
 export { useConfirm } from './hooks/useConfirm'
 export { useFileInput } from './hooks/useFileInput'
 export { useTeleport } from './hooks/useTeleport'
+export { useLeaveSeat } from './hooks/useLeaveSeat'
 export { useInstance } from './hooks/useInstance'
 export { useWorld } from './hooks/useWorld'
 export {
