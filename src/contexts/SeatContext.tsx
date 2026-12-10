@@ -30,7 +30,7 @@ export interface SeatOccupant {
  * 座席に渡すボタンの状態（押している間 true）
  *
  * 座っている間はジャンプで降りないので、ジャンプのボタンも primary としてそのまま届く。
- * 降りるのはメニューのボタンの長押しか `useLeaveSeat()`
+ * 降りるのはプラットフォームの降りる操作（メニューのボタンの長押し・「立つ」）か `useLeaveSeat()`
  */
 export interface SeatControlButtons {
   /** キーボードの Space・ゲームパッドの A（×）・VR の右手 A・スマホのジャンプボタン */
