@@ -29,8 +29,8 @@ export interface SeatOccupant {
 /**
  * 座席に渡すボタンの状態（押している間 true）
  *
- * ボタンが届くのは `<Seat buttonInput>` の座席だけ。それ以外の座席では常に false
- * （primary はジャンプと同じボタンで、普通の椅子ではジャンプで降りるため）
+ * 座っている間はジャンプで降りないので、ジャンプのボタンも primary としてそのまま届く。
+ * 降りるのはメニューのボタンの長押しか `useLeaveSeat()`
  */
 export interface SeatControlButtons {
   /** キーボードの Space・ゲームパッドの A（×）・VR の右手 A・スマホのジャンプボタン */
@@ -51,7 +51,7 @@ export interface SeatControlInput {
   forward: number
   /** 左右。右が +1、左が -1（キーボードなら D / A） */
   right: number
-  /** ボタン（`<Seat buttonInput>` の座席だけ届く。それ以外は常に false） */
+  /** ボタン */
   buttons: SeatControlButtons
 }
 
@@ -81,12 +81,6 @@ export interface SeatEntry {
    * プラットフォームは「自分が座っている席 → この ID → 乗り物の姿勢」を辿って同期に流す
    */
   drivesVehicleId?: string
-  /**
-   * この座席でボタンをゲームに渡すか（`<Seat buttonInput>`）。
-   * true のあいだプラットフォームは、ジャンプで降ろさずにボタンを onControlInput へ渡す。
-   * 降りるのはメニューのボタンの長押しか、`leaveSeat()`。値は毎回読み直すこと
-   */
-  buttonInput?: boolean
 }
 
 /**
@@ -156,7 +150,7 @@ export interface SeatContextValue {
   getRemoteVehiclePose: (vehicleId: string) => VehiclePose | null
   /**
    * ローカルプレイヤーを座席から降ろす（座っていなければ何もしない）。
-   * 降車位置はジャンプで降りたときと同じ。`useLeaveSeat()` から呼ばれる
+   * 降車位置は長押しで降りたときと同じ。`useLeaveSeat()` から呼ばれる
    */
   leaveSeat: () => void
 }

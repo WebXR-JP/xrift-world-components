@@ -4,7 +4,7 @@ import { useSeatContext } from '../contexts/SeatContext'
 /**
  * ローカルプレイヤーを座席から降ろす関数を返す hook。
  * ゲームオーバーで席を立たせるなど、ゲームの都合で降ろしたいときに使う。
- * 座っていなければ何もしない。降車位置はジャンプで降りたときと同じ
+ * 座っていなければ何もしない。降車位置はメニューのボタンの長押しで降りたときと同じ
  *
  * @example
  * const { leaveSeat } = useLeaveSeat()

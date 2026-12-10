@@ -59,18 +59,12 @@ export type Props = Omit<ThreeElements['group'], 'id' | 'children' | 'ref' | 'sc
    * 他人が座っているときには呼ばれない。
    *
    * 乗り物を動かすなら `<Vehicle>` の中で `driver` を使うこと。こちらは砲台や
-   * 回転椅子など、**乗り物ではない操作**を座席から受けたいときに使う
+   * 回転椅子など、**乗り物ではない操作**を座席から受けたいときに使う。
+   *
+   * 座って遊ぶゲーム機などでは `input.buttons` でボタンも受け取れる。座っている間は
+   * ジャンプで降りないので、ジャンプのボタンも `primary` として届く
    */
   onControlInput?: (input: SeatControlInput, delta: number) => void
-  /**
-   * この座席でボタンをゲームに渡す（座って遊ぶゲーム機・操縦席など）。
-   *
-   * 付けると、座っている間はジャンプ（Space・パッドの A など）で降りなくなり、
-   * `onControlInput` の `input.buttons` にボタンが届く。降りるのは
-   * メニューのボタンの長押し（Esc・パッドの ≡・VR の左 Y・スマホの ☰）か、
-   * ゲームから `useLeaveSeat()` で降ろしたとき
-   */
-  buttonInput?: boolean
   /** 子要素（見た目・クリック対象。座面原点からのローカル座標で書く） */
   children: ReactNode
 }
