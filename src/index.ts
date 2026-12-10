@@ -259,11 +259,6 @@ export {
 } from './components/Video180Sphere'
 
 export {
-  DevEnvironment,
-  type DevEnvironmentProps,
-} from './components/DevEnvironment'
-
-export {
   EntryLogBoard,
   type EntryLogBoardProps,
 } from './components/EntryLogBoard'
@@ -288,18 +283,14 @@ export {
 } from './contexts/ItemLoaderContext'
 
 export {
-  createDevItemLoader,
-  DEV_ITEM_API_PREFIX,
-  type DevItemLoaderOptions,
-  type LocalItems,
-} from './components/DevEnvironment/itemLoader'
-
-export {
   BillboardY,
   useBillboardY,
   getBillboardYRotation,
 } from './components/BillboardY'
 
+// DevEnvironment・createDevItemLoader は `@xrift/world-components/dev` から読む（src/dev.ts）。
+// 本体に入れると、ワールドの本番ビルドに VR のエミュレーターのチャンクが出力されてしまう
+// 型は実行時のコードを持たないので、dev.tsx の書き換えを減らすため本体にも残す
 export {
   type PhysicsConfig,
   type CameraConfig,
