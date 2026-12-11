@@ -8,7 +8,7 @@ import {
   moveIntentFromKeys,
   seatContactOffsetFromHipBone,
   toSeatControlInput,
-  advanceLeaveHold,
+  isLeavePressed,
 } from '../utils'
 
 const IDENTITY_SURFACE: SeatSurface = {
@@ -127,13 +127,14 @@ describe('computeSeatedEyePosition', () => {
   })
 })
 
-describe('advanceLeaveHold', () => {
-  it('押している間は秒数を足し、離すと 0 に戻す', () => {
-    expect(advanceLeaveHold(0.5, true, 0.1)).toBeCloseTo(0.6)
-    expect(advanceLeaveHold(0.5, false, 0.1)).toBe(0)
+describe('isLeavePressed', () => {
+  it('押した瞬間だけ降りる', () => {
+    expect(isLeavePressed(true, false)).toBe(true)
   })
 
-  it('負の delta では減らさない', () => {
-    expect(advanceLeaveHold(0.5, true, -1)).toBe(0.5)
+  it('押し続けている間・離している間は降りない', () => {
+    expect(isLeavePressed(true, true)).toBe(false)
+    expect(isLeavePressed(false, false)).toBe(false)
+    expect(isLeavePressed(false, true)).toBe(false)
   })
 })

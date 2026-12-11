@@ -100,7 +100,7 @@ const CART_SPEED = 3
 const CART_TURN_RATE = 1.8
 
 /**
- * 乗り物の動作確認用カート（運転席に座る → WASD で操縦 → Esc の長押しで降車）
+ * 乗り物の動作確認用カート（運転席に座る → WASD で操縦 → Space で降車）
  * ドキュメントの Vehicle の例と同じ作り
  */
 function Cart() {
@@ -152,7 +152,7 @@ function Cart() {
 
 const STOOL_HEIGHT = 0.45
 
-/** 普通の椅子の動作確認用スツール（座る → Esc の長押しで降りる） */
+/** 普通の椅子の動作確認用スツール（座る → Space で降りる） */
 function Stool() {
   return (
     <Seat id="dev-stool" position={[-2, STOOL_HEIGHT, 1]}>
@@ -237,10 +237,10 @@ export function TestScene() {
       <UsableStick />
       <GrabbableCrate />
 
-      {/* 椅子（座る → Esc の長押しで降りる） */}
+      {/* 椅子（座る → Space で降りる） */}
       <Stool />
 
-      {/* 乗り物カート（運転席で WASD 操縦 → Esc の長押しで降車） */}
+      {/* 乗り物カート（運転席で WASD 操縦 → Space で降車） */}
       <Cart />
 
       {/* ワープポイント */}

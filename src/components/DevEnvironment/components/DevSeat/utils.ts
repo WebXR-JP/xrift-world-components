@@ -61,11 +61,11 @@ export function toSeatControlInput(
 const NO_BUTTONS: SeatControlButtons = { primary: false, secondary: false }
 
 /**
- * 長押しの経過秒数を1フレーム進める。離したら 0 に戻す
+ * 座席から降りるか。ジャンプを押した瞬間（前のフレームは押していない）だけ true。
+ * 押しっぱなしで座った直後や、押し続けている間には降りない
  */
-export function advanceLeaveHold(heldSeconds: number, isHeld: boolean, delta: number): number {
-  if (!isHeld) return 0
-  return heldSeconds + Math.max(delta, 0)
+export function isLeavePressed(jumpPressed: boolean, prevJumpPressed: boolean): boolean {
+  return jumpPressed && !prevJumpPressed
 }
 
 /**

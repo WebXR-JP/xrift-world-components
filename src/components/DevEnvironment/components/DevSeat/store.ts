@@ -26,7 +26,7 @@ export interface DevSeatStore {
   standUp: () => void
   /**
    * 降りる要求（`useLeaveSeat()` から）を取り出す。PhysicsPlayer が毎フレーム呼び、
-   * 要求があれば Esc の長押しと同じ降り方をする（体の置き直しは PhysicsPlayer にしかできない）
+   * 要求があればジャンプ（Space）と同じ降り方をする（体の置き直しは PhysicsPlayer にしかできない）
    */
   consumeLeaveRequest: () => boolean
   /** <Seat> / <Vehicle> に渡す SeatContext の実装 */
