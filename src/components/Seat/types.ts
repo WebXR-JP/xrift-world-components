@@ -61,8 +61,10 @@ export type Props = Omit<ThreeElements['group'], 'id' | 'children' | 'ref' | 'sc
    * 乗り物を動かすなら `<Vehicle>` の中で `driver` を使うこと。こちらは砲台や
    * 回転椅子など、**乗り物ではない操作**を座席から受けたいときに使う。
    *
-   * 座って遊ぶゲーム機などでは `input.buttons` でボタンも受け取れる。座っている間は
-   * ジャンプで降りないので、ジャンプのボタンも `primary` として届く
+   * 座って遊ぶゲーム機などでは `input.buttons` でボタンも受け取れる。
+   * 座っている間のジャンプ（Space・スマホのジャンプ・VR の A）は降りる操作になるので、
+   * `primary` に届くのはゲームパッドの A だけ。ギミックには `secondary`
+   * （Shift・ゲームパッドの B・VR の右手 B）を使い、`primary` に頼らないこと
    */
   onControlInput?: (input: SeatControlInput, delta: number) => void
   /** 子要素（見た目・クリック対象。座面原点からのローカル座標で書く） */
