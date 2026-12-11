@@ -42,10 +42,8 @@ import {
   estimateSeatOffsets,
   moveIntentFromKeys,
   toSeatControlInput,
-  advanceLeaveHold,
   type DevSeatOffsets,
 } from './DevSeat/utils'
-import { DEV_LEAVE_HOLD_SECONDS } from './DevSeat/constants'
 
 interface Props {
   moveSpeed: number
@@ -95,8 +93,6 @@ export function PhysicsPlayer({
   const lookQuatRef = useRef(new Quaternion())
   const eulerRef = useRef(new Euler(0, 0, 0, 'YXZ'))
   const prevSeatIdRef = useRef<string | null>(null)
-  // 座ったまま Esc を押し続けている秒数（長押しで降りる）
-  const leaveHoldRef = useRef(0)
   const seatedOffsetsRef = useRef<DevSeatOffsets | null>(null)
   const feetPosRef = useRef({ x: 0, y: 0, z: 0 })
   const eyePosRef = useRef({ x: 0, y: 0, z: 0 })
@@ -197,12 +193,8 @@ export function PhysicsPlayer({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (!shouldHandle(event)) return
-      // Esc は押していることだけ覚える（長押しで座席から降りる）。
-      // 止めると Esc でダッシュボードを開けなくなるので、伝播は止めない
-      if (event.key === 'Escape') {
-        pressedKeysRef.current.add('Escape')
-        return
-      }
+      // Esc は操作に使わない。止めると Esc でダッシュボードを開けなくなるので、伝播は止めない
+      if (event.key === 'Escape') return
       const code = event.code
       if (!pressedKeysRef.current.has(code)) {
         pressedKeysRef.current.add(code)
@@ -261,8 +253,6 @@ export function PhysicsPlayer({
       const vrOrigin = getVROrigin()
       const spacePressed =
         keys.has('Space') || keys.has(' ') || keys.has('KeyE') || keys.has('e') || vr.jump || touch.jump
-      // Esc の長押しで降りる（本番のメニューのボタンの長押しに当たる）
-      leaveHoldRef.current = advanceLeaveHold(leaveHoldRef.current, keys.has('Escape'), delta)
 
       // 着席した瞬間の Space を覚えておく（立ったあとのジャンプのエッジ検出に使う）
       if (prevSeatIdRef.current !== seatId) {
@@ -291,12 +281,11 @@ export function PhysicsPlayer({
         }
         prevSeatQuatRef.current.copy(seatQuatRef.current)
       } else if (
-        leaveHoldRef.current >= DEV_LEAVE_HOLD_SECONDS ||
+        (spacePressed && !prevSpaceRef.current) ||
         seatStore.consumeLeaveRequest()
       ) {
-        // 降車（Esc の長押し・useLeaveSeat）。座っている間の Space は座席の primary に使う。
-        // 足元を降車位置に置き、重力を復帰させる
-        leaveHoldRef.current = 0
+        // 降車（ジャンプを押した瞬間・useLeaveSeat）。本番と同じく、座っている間のジャンプは
+        // 降りる操作になり primary には届かない。足元を降車位置に置き、重力を復帰させる
         const exit = entry.getExitPosition()
         rb.setTranslation(
           { x: exit.x, y: exit.y + FEET_OFFSET_Y, z: exit.z },
@@ -326,7 +315,9 @@ export function PhysicsPlayer({
         toSeatControlInput(
           { x: driveIntent.strafe, z: -driveIntent.forward },
           {
-            primary: spacePressed,
+            // 本番で primary に届くのはゲームパッドの A だけ。DevEnvironment はゲームパッド
+            // （VR のコントローラーを除く）を読まないので、常に押していない扱い
+            primary: false,
             secondary: keys.has('ShiftLeft') || keys.has('ShiftRight'),
           },
         ),

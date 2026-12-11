@@ -61,14 +61,6 @@ export function toSeatControlInput(
 const NO_BUTTONS: SeatControlButtons = { primary: false, secondary: false }
 
 /**
- * 長押しの経過秒数を1フレーム進める。離したら 0 に戻す
- */
-export function advanceLeaveHold(heldSeconds: number, isHeld: boolean, delta: number): number {
-  if (!isHeld) return 0
-  return heldSeconds + Math.max(delta, 0)
-}
-
-/**
  * 腰ボーンの高さ（足元から）を「座面に触れる点」の高さに直す。
  * 座面に載せるのは腰ボーンではなくお尻の底
  */

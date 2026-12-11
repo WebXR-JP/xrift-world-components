@@ -14,6 +14,3 @@ export const DEV_SEAT_CAMERA_FORWARD_CLEARANCE = 0.15
  * 乗り物が大きくジャンプするため丸める（本番の MAX_FRAME_DELTA と同じ値）
  */
 export const DEV_MAX_FRAME_DELTA = 0.05
-
-/** 座席から降りる長押しの長さ[s]（本番のメニューのボタンの長押しと同じ） */
-export const DEV_LEAVE_HOLD_SECONDS = 1
