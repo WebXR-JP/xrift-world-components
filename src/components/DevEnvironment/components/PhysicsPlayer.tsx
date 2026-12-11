@@ -42,6 +42,7 @@ import {
   estimateSeatOffsets,
   moveIntentFromKeys,
   toSeatControlInput,
+  isLeavePressed,
   type DevSeatOffsets,
 } from './DevSeat/utils'
 
@@ -209,6 +210,7 @@ export function PhysicsPlayer({
 
     const handleKeyUp = (event: KeyboardEvent) => {
       if (!shouldHandle(event)) return
+      if (event.key === 'Escape') return
       pressedKeysRef.current.delete(event.code)
       if (event.key) {
         pressedKeysRef.current.delete(event.key)
@@ -281,10 +283,10 @@ export function PhysicsPlayer({
         }
         prevSeatQuatRef.current.copy(seatQuatRef.current)
       } else if (
-        (spacePressed && !prevSpaceRef.current) ||
+        isLeavePressed(spacePressed, prevSpaceRef.current) ||
         seatStore.consumeLeaveRequest()
       ) {
-        // 降車（ジャンプを押した瞬間・useLeaveSeat）。本番と同じく、座っている間のジャンプは
+        // 降車（ジャンプ＝Space・E を押した瞬間・useLeaveSeat）。本番と同じく、座っている間のジャンプは
         // 降りる操作になり primary には届かない。足元を降車位置に置き、重力を復帰させる
         const exit = entry.getExitPosition()
         rb.setTranslation(

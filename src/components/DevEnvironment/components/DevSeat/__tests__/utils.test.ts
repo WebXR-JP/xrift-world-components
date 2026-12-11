@@ -8,6 +8,7 @@ import {
   moveIntentFromKeys,
   seatContactOffsetFromHipBone,
   toSeatControlInput,
+  isLeavePressed,
 } from '../utils'
 
 const IDENTITY_SURFACE: SeatSurface = {
@@ -123,5 +124,17 @@ describe('computeSeatedEyePosition', () => {
     expect(out.x).toBeCloseTo(1)
     expect(out.y).toBeCloseTo(2.765)
     expect(out.z).toBeCloseTo(2.85)
+  })
+})
+
+describe('isLeavePressed', () => {
+  it('押した瞬間だけ降りる', () => {
+    expect(isLeavePressed(true, false)).toBe(true)
+  })
+
+  it('押し続けている間・離している間は降りない', () => {
+    expect(isLeavePressed(true, true)).toBe(false)
+    expect(isLeavePressed(false, false)).toBe(false)
+    expect(isLeavePressed(false, true)).toBe(false)
   })
 })

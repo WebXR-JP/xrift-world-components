@@ -61,6 +61,14 @@ export function toSeatControlInput(
 const NO_BUTTONS: SeatControlButtons = { primary: false, secondary: false }
 
 /**
+ * 座席から降りるか。ジャンプを押した瞬間（前のフレームは押していない）だけ true。
+ * 押しっぱなしで座った直後や、押し続けている間には降りない
+ */
+export function isLeavePressed(jumpPressed: boolean, prevJumpPressed: boolean): boolean {
+  return jumpPressed && !prevJumpPressed
+}
+
+/**
  * 腰ボーンの高さ（足元から）を「座面に触れる点」の高さに直す。
  * 座面に載せるのは腰ボーンではなくお尻の底
  */
