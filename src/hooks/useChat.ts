@@ -11,7 +11,7 @@ import { useChatContext } from '../contexts/ChatContext'
  * - ワールドのコードは参加者全員の端末で動く。全員の端末で同時に通る場所
  *   （タイマー、useInstanceState の変化など）で呼ぶと、人数分の同じメッセージが流れる。
  *   **操作した本人の端末だけで呼ぶ**（Interactable の onInteract の中など）
- * - 200 文字まで。1 人あたり 10 秒に 5 件まで。超えた分は捨てられる
+ * - 200 文字・5 行まで。1 人あたり 10 秒に 5 件まで。超えた分は捨てられる
  *
  * @example
  * const { postMessage } = useChat()
