@@ -8,7 +8,7 @@ import {
 } from '../../contexts/SeatContext'
 import { VehicleSlotContext, type VehicleSlotValue } from './context'
 import type { Props } from './types'
-import { remotePoseLerpFactor } from './utils'
+import { REMOTE_POSE_FRAME_PRIORITY, remotePoseLerpFactor } from './utils'
 
 export type { Props as VehicleProps } from './types'
 
@@ -71,7 +71,13 @@ export const Vehicle: FC<Props> = ({ id, onDrive, children, ...groupProps }) => 
   )
 
   // 自分が運転していない間は、同期されてきた姿勢へ寄せ続ける。
-  // 誰も運転していなければ null が返り、その場の姿勢のまま止まる
+  // 誰も運転していなければ null が返り、その場の姿勢のまま止まる。
+  //
+  // **乗っている人の体を置く処理より先に走らせる（REMOTE_POSE_FRAME_PRIORITY）。**
+  // useFrame は同じ優先度だと登録順に走る。プラットフォームが体を座面に置く処理
+  // （既定の優先度）がこの補間より先に走ると、動く前の座面に体が置かれ、乗っている人が
+  // 毎フレーム 1 コマぶん車体から遅れて見える（速い乗り物ほど開く）。
+  // 負の優先度は描画を横取りしない（r3f が描画を任せるのは正の優先度だけ）
   useFrame((_state, delta) => {
     const group = groupRef.current
     if (!group) return
@@ -87,7 +93,7 @@ export const Vehicle: FC<Props> = ({ id, onDrive, children, ...groupProps }) => 
     const factor = remotePoseLerpFactor(delta, group.position.distanceTo(_remotePosition))
     group.position.lerp(_remotePosition, factor)
     group.quaternion.slerp(_remoteQuaternion, factor)
-  })
+  }, REMOTE_POSE_FRAME_PRIORITY)
 
   return (
     <group ref={groupRef} {...groupProps}>

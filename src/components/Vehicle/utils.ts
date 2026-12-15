@@ -20,3 +20,9 @@ export function remotePoseLerpFactor(delta: number, distance: number): number {
   if (distance > SNAP_DISTANCE) return 1
   return Math.min(Math.max(delta, 0) * LERP_SPEED, 1)
 }
+
+/**
+ * 同期されてきた姿勢へ寄せる useFrame の優先度。既定（0）より先に走らせる
+ * （乗っている人の体を座面に置く処理が、動いたあとの座面を読めるように）
+ */
+export const REMOTE_POSE_FRAME_PRIORITY = -1
