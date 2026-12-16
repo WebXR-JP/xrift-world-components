@@ -1,5 +1,11 @@
 # @xrift/world-components
 
+## 0.77.3
+
+### Patch Changes
+
+- a4d8580: `useInstanceState` を使う部品が、自分の `stateId` と関係ない状態の変化では再レンダーされないようにする。スイッチやドアなど、同期する仕掛けが多いワールドで負荷が減る。あわせて、続けて更新したときに描画の途中で送信していたのを直す
+
 ## 0.77.2
 
 ### Patch Changes
