@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { act, type ReactNode } from 'react'
+import { act, type ReactNode, StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -139,5 +139,44 @@ describe('useInstanceState', () => {
     receive('door', 'open')
 
     expect(seen).toEqual([undefined, 'open'])
+  })
+
+  it('状態が届くのと同時に現れた部品も、最初から届いた値で描く', () => {
+    const item = createProbe('item')
+    const List = () => (useInstanceStateContext().states.has('item') ? <item.Probe /> : null)
+    const { receive } = setup(<List />)
+
+    receive('item', 'ready')
+
+    expect(item.values[0]).toBe('ready')
+  })
+
+  it('続けて更新しても 1 回ずつ順に送り、描画の途中では送らない', () => {
+    const onError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const count = createProbe('count')
+    const { sendState, receive } = setup(
+      <StrictMode>
+        <count.Probe />
+      </StrictMode>,
+    )
+    receive('count', 0)
+    const increment = () => count.api.set?.((prev: number) => prev + 1)
+
+    act(() => {
+      increment()
+      increment()
+      increment()
+      // 描画を待たずに送り終えている
+      expect(sendState.mock.calls).toEqual([
+        ['count', 1],
+        ['count', 2],
+        ['count', 3],
+      ])
+    })
+
+    expect(last(count.values)).toBe(3)
+    expect(sendState).toHaveBeenCalledTimes(3)
+    expect(onError).not.toHaveBeenCalled()
+    onError.mockRestore()
   })
 })

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useInstanceStateStore } from '../contexts/InstanceStateContext'
 
 /**
@@ -50,11 +50,15 @@ export function useInstanceState<T>(
     return (store.getStates().get(stateId) as T | undefined) ?? initialState
   })
 
+  // 描画を待たずに「いまの値」を読むためのもの（続けて更新したときの prevState）
+  const latestStateRef = useRef(localState)
+
   // グローバル状態が変更されたらローカル状態を更新
   useEffect(() => {
     const applyGlobalState = () => {
       const globalState = store.getStates().get(stateId) as T | undefined
       if (globalState === undefined) return
+      latestStateRef.current = globalState
       // 値が同じなら React が再レンダーを省く
       setLocalState(globalState)
     }
@@ -66,17 +70,15 @@ export function useInstanceState<T>(
   // 関数型setStateをサポート（React の useState と同じAPI）
   const setState = useCallback(
     (newStateOrUpdater: T | ((prevState: T) => T)) => {
-      setLocalState(prev => {
-        // 関数の場合は前の状態を渡して新しい状態を計算
-        const newState = typeof newStateOrUpdater === 'function'
-          ? (newStateOrUpdater as (prevState: T) => T)(prev)
-          : newStateOrUpdater
+      // 関数の場合は前の状態を渡して新しい状態を計算
+      const newState = typeof newStateOrUpdater === 'function'
+        ? (newStateOrUpdater as (prevState: T) => T)(latestStateRef.current)
+        : newStateOrUpdater
 
-        // グローバルに送信
-        store.sendState(stateId, newState)
-
-        return newState
-      })
+      latestStateRef.current = newState
+      setLocalState(newState)
+      // グローバルに送信（setLocalState に渡す関数の中で送ると、描画の途中で送られることがある）
+      store.sendState(stateId, newState)
     },
     [store, stateId]
   )

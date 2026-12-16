@@ -7,14 +7,17 @@ export interface InstanceStateStore {
   sendState: (stateId: string, payload: unknown) => void
   /** 状態のどれかが変わったら呼ばれる。返り値で解除する */
   subscribe: (listener: () => void) => () => void
-  /** プラットフォームの実装を差し替える。states が変わっていれば購読している側に知らせる */
+  /** プラットフォームの実装を差し替える。知らせはしない（描画中に呼べるように、知らせるのは分けてある） */
   setImplementation: (implementation: InstanceStateContextValue) => void
+  /** 前に知らせたときから states が変わっていれば、購読している側に知らせる */
+  notifyIfChanged: () => void
 }
 
 export function createInstanceStateStore(
   initialImplementation: InstanceStateContextValue,
 ): InstanceStateStore {
   let current = initialImplementation
+  let notifiedStates = initialImplementation.states
   const listeners = new Set<() => void>()
 
   return {
@@ -27,9 +30,11 @@ export function createInstanceStateStore(
       }
     },
     setImplementation: (implementation) => {
-      const statesChanged = implementation.states !== current.states
       current = implementation
-      if (!statesChanged) return
+    },
+    notifyIfChanged: () => {
+      if (current.states === notifiedStates) return
+      notifiedStates = current.states
       for (const listener of listeners) listener()
     },
   }

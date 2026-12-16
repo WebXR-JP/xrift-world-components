@@ -74,7 +74,9 @@ export const InstanceStateProvider = ({ implementation, children }: Props) => {
   const value = implementation || defaultImplementation
   const [store] = useState(() => createInstanceStateStore(value))
 
-  useEffect(() => store.setImplementation(value), [store, value])
+  // 中身の差し替えは描画中に行う。後にすると、状態が届くのと同時に現れた部品が古い値で描かれる
+  store.setImplementation(value)
+  useEffect(() => store.notifyIfChanged(), [store, value])
 
   return (
     <InstanceStateStoreContext.Provider value={store}>
