@@ -1,4 +1,5 @@
-import { createContext, type ReactNode, useContext } from 'react'
+import { createContext, type ReactNode, use, useContext, useEffect, useMemo, useState } from 'react'
+import { createInstanceStateStore, type InstanceStateStore } from './instanceStateStore'
 
 /**
  * インスタンス状態を管理するためのインターフェース
@@ -41,6 +42,14 @@ export const InstanceStateContext = createContext<InstanceStateContextValue>(
   createDefaultImplementation()
 )
 
+/**
+ * `useInstanceState` が値を購読するための Context（パッケージの外には出さない）
+ *
+ * `InstanceStateContext` は、どれか1つの状態が変わるたびに値が差し替わる。それを読むと、
+ * 自分と関係ない状態の変化でも再レンダーされる。こちらの値は差し替わらない
+ */
+const InstanceStateStoreContext = createContext<InstanceStateStore | null>(null)
+
 interface Props {
   /**
    * プラットフォーム側が提供する実装（WebSocket同期など）
@@ -61,20 +70,44 @@ interface Props {
  * </InstanceStateProvider>
  */
 export const InstanceStateProvider = ({ implementation, children }: Props) => {
-  const defaultImplementation = createDefaultImplementation()
+  const [defaultImplementation] = useState(createDefaultImplementation)
   const value = implementation || defaultImplementation
+  const [store] = useState(() => createInstanceStateStore(value))
+
+  useEffect(() => store.setImplementation(value), [store, value])
 
   return (
-    <InstanceStateContext.Provider value={value}>
-      {children}
-    </InstanceStateContext.Provider>
+    <InstanceStateStoreContext.Provider value={store}>
+      <InstanceStateContext.Provider value={value}>
+        {children}
+      </InstanceStateContext.Provider>
+    </InstanceStateStoreContext.Provider>
   )
 }
 
 /**
  * インスタンス状態のContextを取得するhook
  * 通常、ワールド作成者は直接このhookを使用せず、useInstanceStateを使用する
+ *
+ * どの状態が変わっても再レンダーされる（全状態を見る用途のため）
  */
 export const useInstanceStateContext = (): InstanceStateContextValue => {
   return useContext(InstanceStateContext)
+}
+
+/**
+ * 値を購読するための store を取得する hook（`useInstanceState` 用）
+ *
+ * `InstanceStateProvider` を通さず `InstanceStateContext` だけを渡している場合（テストなど）は、
+ * その Context の値をそのまま使う
+ */
+export const useInstanceStateStore = (): InstanceStateStore => {
+  const store = useContext(InstanceStateStoreContext)
+  // 読むと変化のたびに再レンダーされるので、store があるときは読まない（use は条件の中で呼べる）
+  const fallback = store ? null : use(InstanceStateContext)
+
+  return useMemo(() => {
+    if (store) return store
+    return createInstanceStateStore(fallback!)
+  }, [store, fallback])
 }
