@@ -49,25 +49,44 @@ export function useVideoElement({
 }: UseVideoElementOptions): UseVideoElementReturn {
   // エラー報告済みフラグ（同じマウント中に複数回エラーを報告しない）
   const errorReportedRef = useRef(false);
+  // 自動再生制限でミュート再生に切り替えたかどうか
+  const autoplayMutedRef = useRef(false);
+  // ミュート再生に切り替えたときに、最初のユーザー操作で音を戻すためのリスナー
+  const unlockAudioRef = useRef<(() => void) | null>(null);
   // 停止検出用
   const lastTimeRef = useRef(0);
   const stallCheckIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const stallStartTimeRef = useRef<number | null>(null);
 
+  const removeUnlockAudioListener = useCallback(() => {
+    const unlock = unlockAudioRef.current;
+    if (!unlock) return;
+    document.removeEventListener("pointerdown", unlock, true);
+    document.removeEventListener("keydown", unlock, true);
+    unlockAudioRef.current = null;
+  }, []);
+
   // suspend-reactのキャッシュを無効化するためにURLにcacheKeyを付与
   const urlWithCacheKey = `${url}${url.includes("?") ? "&" : "?"}_ck=${cacheKey}`;
+  // start: false にして、再生は下の再生制御 effect に任せる
+  // （自動再生がブロックされたときのフォールバックと二重に play() しないため）
   const texture = useVideoTexture(urlWithCacheKey, {
     muted: false,
     loop,
-    start: playing,
+    start: false,
   });
 
   const videoRef = useRef<HTMLVideoElement>(texture.image as HTMLVideoElement);
 
   // テクスチャが変わったらvideoRefを更新
   useEffect(() => {
-    videoRef.current = texture.image as HTMLVideoElement;
+    const video = texture.image as HTMLVideoElement;
+    videoRef.current = video;
+    // suspend-react のキャッシュで同じ video 要素が再利用された場合に備え、
+    // 前のマウントで付いたミュートを戻す（必要なら再生時にまたミュートへ切り替える）
+    video.muted = false;
     errorReportedRef.current = false; // 新しいテクスチャではエラーフラグをリセット
+    autoplayMutedRef.current = false;
   }, [texture]);
 
   // Triplex デバッグパネルへの出力
@@ -99,18 +118,70 @@ export function useVideoElement({
     const video = videoRef.current;
     if (!video) return;
 
-    if (playing) {
-      video.play().catch((err) => {
-        if (!errorReportedRef.current) {
-          errorReportedRef.current = true;
-          console.error("Video play error:", err);
-          onError?.(err);
+    let cancelled = false;
+
+    const reportError = (err: unknown) => {
+      if (cancelled || errorReportedRef.current) return;
+      errorReportedRef.current = true;
+      console.error("Video play error:", err);
+      onError?.(err instanceof Error ? err : new Error(String(err)));
+    };
+
+    // 自動再生がブロックされたときは、音を消して映像だけ再生する。
+    // 最初のユーザー操作でミュートを解除する（click 等のイベントはユーザー操作として扱われる）
+    const unlockAudio = () => {
+      removeUnlockAudioListener();
+      autoplayMutedRef.current = false;
+      video.muted = false;
+    };
+
+    const registerUnlockAudio = () => {
+      removeUnlockAudioListener();
+      unlockAudioRef.current = unlockAudio;
+      document.addEventListener("pointerdown", unlockAudio, true);
+      document.addEventListener("keydown", unlockAudio, true);
+    };
+
+    const startPlayback = async () => {
+      try {
+        await video.play();
+        if (cancelled) return;
+        // ミュートへの切り替えが既に済んでいても、リスナー登録前に effect が
+        // キャンセルされていた場合はここで登録する
+        if (autoplayMutedRef.current && !unlockAudioRef.current) registerUnlockAudio();
+      } catch (err) {
+        if (cancelled) return;
+
+        const isAutoplayBlocked =
+          err instanceof DOMException && err.name === "NotAllowedError";
+        if (isAutoplayBlocked && !video.muted) {
+          video.muted = true;
+          autoplayMutedRef.current = true;
+          try {
+            await video.play();
+            if (cancelled) return;
+            registerUnlockAudio();
+          } catch (retryErr) {
+            reportError(retryErr);
+          }
+          return;
         }
-      });
+
+        reportError(err);
+      }
+    };
+
+    if (playing) {
+      if (autoplayMutedRef.current) video.muted = true;
+      void startPlayback();
     } else {
       video.pause();
     }
-  }, [playing, onError, texture]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [playing, onError, texture, removeUnlockAudioListener]);
 
   // Web Audio API を使用した音量制御（iOS対応）
   useWebAudioVolume(videoRef.current, volume);
@@ -241,13 +312,14 @@ export function useVideoElement({
   useEffect(() => {
     const video = texture.image as HTMLVideoElement;
     return () => {
+      removeUnlockAudioListener();
       if (stallCheckIntervalRef.current) {
         clearInterval(stallCheckIntervalRef.current);
         stallCheckIntervalRef.current = null;
       }
       video.pause();
     };
-  }, [texture]);
+  }, [texture, removeUnlockAudioListener]);
 
   return { texture, videoRef };
 }
