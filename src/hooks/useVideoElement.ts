@@ -145,6 +145,10 @@ export function useVideoElement({
     const startPlayback = async () => {
       try {
         await video.play();
+        if (cancelled) return;
+        // ミュートへの切り替えが既に済んでいても、リスナー登録前に effect が
+        // キャンセルされていた場合はここで登録する
+        if (autoplayMutedRef.current && !unlockAudioRef.current) registerUnlockAudio();
       } catch (err) {
         if (cancelled) return;
 
