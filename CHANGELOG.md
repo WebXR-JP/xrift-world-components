@@ -1,5 +1,11 @@
 # @xrift/world-components
 
+## 0.77.4
+
+### Patch Changes
+
+- 7fc448d: `VideoPlayer` がブラウザの自動再生制限で再生できなくなったとき、音を消して映像だけ再生するようにしました。最初のユーザー操作で音を戻します
+
 ## 0.77.3
 
 ### Patch Changes
