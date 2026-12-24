@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, type FC } from 'react'
 import type { Group } from 'three'
 import { LAYERS } from '../../constants/layers'
+import { useLanguage } from '../../contexts/LanguageContext'
 import { useTextInputContext } from '../../contexts/TextInputContext'
 import { useXRift } from '../../contexts/XRiftContext'
+import { DEFAULT_INTERACTION_TEXT } from './constants'
 import type { Props } from './types'
 
 /**
@@ -30,11 +32,13 @@ export const TextInput: FC<Props> = ({
   maxLength,
   value,
   onSubmit,
-  interactionText = 'クリックして入力',
+  interactionText: customInteractionText,
   disabled = false,
 }) => {
   const { registerInteractable, unregisterInteractable } = useXRift()
   const { requestTextInput } = useTextInputContext()
+  const language = useLanguage()
+  const interactionText = customInteractionText ?? DEFAULT_INTERACTION_TEXT[language]
   const groupRef = useRef<Group>(null)
 
   // インタラクション時のハンドラー

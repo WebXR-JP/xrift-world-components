@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useConfirmContext } from '../../contexts/ConfirmContext'
 import { useInstanceContext } from '../../contexts/InstanceContext'
+import { useLanguage } from '../../contexts/LanguageContext'
 import { useWorldContext } from '../../contexts/WorldContext'
 import { PORTAL_DEFAULTS } from './constants'
 import type { PortalInfo, PortalTarget, Props } from './types'
@@ -41,6 +42,7 @@ export const usePortalTarget = (target: PortalTarget | null) => {
   const { getInstanceInfo, navigateToInstance, navigateToWorld } = useInstanceContext()
   const { getWorldInfo } = useWorldContext()
   const { requestConfirm } = useConfirmContext()
+  const language = useLanguage()
   const [info, setInfo] = useState<PortalInfo | null>(null)
   const [notFound, setNotFound] = useState(false)
 
@@ -86,7 +88,7 @@ export const usePortalTarget = (target: PortalTarget | null) => {
     setInfo(latest)
     setNotFound(false)
     try {
-      const confirmed = await requestConfirm(buildPortalConfirmOptions(latest))
+      const confirmed = await requestConfirm(buildPortalConfirmOptions(latest, language))
       if (!confirmed) return
       if (targetKind === 'instance') await navigateToInstance(targetId)
       else await navigateToWorld(targetId)
@@ -94,7 +96,7 @@ export const usePortalTarget = (target: PortalTarget | null) => {
       // 移動の失敗（満員・レート制限など）は一時的なことが多いので、行き先不明にはしない
       console.warn('[Portal] 移動できませんでした:', err)
     }
-  }, [targetKind, targetId, fetchInfo, requestConfirm, navigateToInstance, navigateToWorld])
+  }, [targetKind, targetId, fetchInfo, requestConfirm, navigateToInstance, navigateToWorld, language])
 
   return { info, notFound, navigateWithConfirm }
 }

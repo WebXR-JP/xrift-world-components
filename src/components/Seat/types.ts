@@ -32,7 +32,7 @@ export type Props = Omit<ThreeElements['group'], 'id' | 'children' | 'ref' | 'sc
   id: string
   /** 降車位置（省略時は座面の高さから前へ 0.6m） */
   exitOffset?: SeatExitOffset
-  /** 狙ったときに表示する文言（既定 '座る'） */
+  /** 狙ったときに表示する文言（省略時は画面の言語に合わせた「座る」） */
   interactionText?: string
   /** 座れるかどうか（false で一時的に座れなくする。他人が座っている間は自動で false） */
   enabled?: boolean

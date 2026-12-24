@@ -1,7 +1,9 @@
 import { memo, useCallback, useMemo } from 'react'
 import { Container, Text } from '@react-three/uikit'
 import { formatTime } from '../utils'
+import { useLanguage } from '../../../contexts/LanguageContext'
 import { useTextInputContext } from '../../../contexts/TextInputContext'
+import { ENTER_URL_TEXT } from '../constants'
 
 interface Props {
   id: string
@@ -90,11 +92,12 @@ export const ControlPanel = memo(
     const timeText = `${formatTime(currentTime)} / ${formatTime(duration)}`
 
     const { requestTextInput } = useTextInputContext()
+    const language = useLanguage()
 
     const handleUrlInput = useCallback(() => {
       requestTextInput({
         id: `${id}-url-input`,
-        placeholder: '動画のURLを入力',
+        placeholder: ENTER_URL_TEXT[language],
         initialValue: url,
         onSubmit: (value) => {
           if (value && value.trim() !== '') {
@@ -102,7 +105,7 @@ export const ControlPanel = memo(
           }
         },
       })
-    }, [id, url, onUrlChange, requestTextInput])
+    }, [id, url, onUrlChange, requestTextInput, language])
 
     const progressSegments = useMemo(() => {
       return Array.from({ length: PROGRESS_SEGMENTS }).map((_, i) => {

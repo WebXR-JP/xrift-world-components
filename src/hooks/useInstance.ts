@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
+import { NAVIGATE_TEXTS } from '../constants/navigateTexts'
 import { useConfirmContext } from '../contexts/ConfirmContext'
 import { type InstanceInfo, useInstanceContext } from '../contexts/InstanceContext'
+import { useLanguage } from '../contexts/LanguageContext'
 
 /**
  * インスタンス情報の取得・確認付き遷移を提供するフック
@@ -17,6 +19,7 @@ import { type InstanceInfo, useInstanceContext } from '../contexts/InstanceConte
 export const useInstance = (instanceId: string) => {
   const { getInstanceInfo, navigateToInstance } = useInstanceContext()
   const { requestConfirm } = useConfirmContext()
+  const language = useLanguage()
   const [info, setInfo] = useState<InstanceInfo | null>(null)
 
   // マウント時にインスタンス情報を取得
@@ -38,17 +41,18 @@ export const useInstance = (instanceId: string) => {
   const navigateWithConfirm = useCallback(async () => {
     try {
       const latestInfo = await getInstanceInfo(instanceId)
+      const texts = NAVIGATE_TEXTS[language]
       const confirmed = await requestConfirm({
         title: latestInfo.world.name,
-        message: `「${latestInfo.name}」に移動しますか？\n👥 ${latestInfo.currentUsers}/${latestInfo.maxCapacity}`,
-        confirmLabel: '移動する',
-        cancelLabel: 'キャンセル',
+        message: `${texts.toInstance(latestInfo.name)}\n👥 ${latestInfo.currentUsers}/${latestInfo.maxCapacity}`,
+        confirmLabel: texts.confirm,
+        cancelLabel: texts.cancel,
       })
       if (confirmed) navigateToInstance(instanceId)
     } catch (err) {
       console.warn('[useInstance] Failed to navigate:', err)
     }
-  }, [instanceId, getInstanceInfo, navigateToInstance, requestConfirm])
+  }, [instanceId, getInstanceInfo, navigateToInstance, requestConfirm, language])
 
   return { info, navigateWithConfirm }
 }

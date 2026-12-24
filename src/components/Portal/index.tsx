@@ -1,5 +1,6 @@
 import { Text } from '@react-three/drei'
 import { useMemo } from 'react'
+import { useLanguage } from '../../contexts/LanguageContext'
 import { BillboardY } from '../BillboardY'
 import { PortalDetailHitArea } from './components/PortalDetailHitArea'
 import { PortalGlow } from './components/PortalGlow'
@@ -7,7 +8,7 @@ import { PortalParticles } from './components/PortalParticles'
 import { PortalPedestal } from './components/PortalPedestal'
 import { PortalThumbnail } from './components/PortalThumbnail'
 import { PortalVortex } from './components/PortalVortex'
-import { PORTAL_DEFAULTS } from './constants'
+import { PORTAL_DEFAULTS, TEXTS } from './constants'
 import { usePortalDetail, usePortalProps, usePortalTarget } from './hooks'
 import type { Props } from './types'
 import { buildPortalDetailText, resolvePortalTarget } from './utils'
@@ -15,7 +16,6 @@ import { buildPortalDetailText, resolvePortalTarget } from './utils'
 export type { Props as PortalProps } from './types'
 
 const PARTICLE_COUNT = 30
-const NOT_FOUND_LABEL = '行き先が見つかりません'
 
 /** サムネイル上部からのラベル位置を計算 */
 const portalRadius = PORTAL_DEFAULTS.portalRadius
@@ -32,6 +32,7 @@ export const Portal = (props: Props) => {
     disabled,
   } = usePortalProps(props)
 
+  const language = useLanguage()
   const target = useMemo(() => resolvePortalTarget({ instanceId, worldId }), [instanceId, worldId])
   const { info, notFound, navigateWithConfirm } = usePortalTarget(target)
   // 行き先の指定が無ければくぐれない。取れなかっただけなら、くぐったときに取り直す（一時的な失敗からの復帰）
@@ -64,7 +65,7 @@ export const Portal = (props: Props) => {
       <PortalPedestal onEnter={canEnter ? navigateWithConfirm : undefined} />
       {openDetail && (
         <PortalDetailHitArea
-          interactionText={buildPortalDetailText(info)}
+          interactionText={buildPortalDetailText(info, language)}
           onInteract={openDetail}
         />
       )}
@@ -80,7 +81,7 @@ export const Portal = (props: Props) => {
             anchorY="bottom"
             maxWidth={1.6}
           >
-            {NOT_FOUND_LABEL}
+            {TEXTS[language].notFound}
           </Text>
         </BillboardY>
       )}

@@ -1,12 +1,12 @@
 import { memo, Suspense, useState, useCallback, useRef, useEffect } from "react";
-import { Container, Text } from "@react-three/uikit";
 import { ControlPanel } from "./components/ControlPanel";
 import { LiveVideoTexture } from "./components/LiveVideoTexture";
 import { ErrorBoundary } from "../commons/ErrorBoundary";
+import { MessageScreen } from "../commons/MessageScreen";
 import { PlaceholderScreen } from "../commons/PlaceholderScreen";
 import { useLiveVideoPlayer } from "./hooks/useLiveVideoPlayer";
-import { useDefaultFont } from "../../hooks/useDefaultFont";
-import type { FontLocale } from "../../hooks/useDefaultFont";
+import { useLanguage } from "../../contexts/LanguageContext";
+import { TEXTS } from "./constants";
 
 interface Props {
   /** スクリーンの一意なID（必須） */
@@ -33,8 +33,6 @@ const AUTO_HIDE_DELAY = 3000
 const DEFAULT_POSITION: [number, number, number] = [0, 2, -5];
 const DEFAULT_ROTATION: [number, number, number] = [0, 0, 0];
 const DEFAULT_WIDTH = 4;
-const PIXEL_SIZE = 0.01;
-const FONT_LOCALES: FontLocale[] = ['ja'];
 
 export const LiveVideoPlayer = memo(
   ({
@@ -64,7 +62,7 @@ export const LiveVideoPlayer = memo(
     const [controlsVisible, setControlsVisible] = useState(false)
     const autoHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-    const fontFamilies = useDefaultFont(FONT_LOCALES);
+    const texts = TEXTS[useLanguage()];
     const screenHeight = width * (9 / 16);
 
     const resetAutoHideTimer = useCallback(() => {
@@ -100,38 +98,20 @@ export const LiveVideoPlayer = memo(
       <group position={position} rotation={rotation}>
         {/* 画面本体 */}
         {isRetrying ? (
-          <Container
-            sizeX={width}
-            sizeY={screenHeight}
-            pixelSize={PIXEL_SIZE}
-            backgroundColor={0x000000}
-            justifyContent="center"
-            alignItems="center"
-            fontFamilies={fontFamilies}
-          >
-            <Text fontSize={width / PIXEL_SIZE * 0.04} color={0xffcc00} textAlign="center" fontFamily="ja">
-              再接続中...
-            </Text>
-          </Container>
+          <MessageScreen
+            width={width}
+            screenHeight={screenHeight}
+            message={texts.retrying}
+            fontScale={0.04}
+            color="#ffcc00"
+          />
         ) : !videoState.url ? (
-          <Container
-            sizeX={width}
-            sizeY={screenHeight}
-            pixelSize={PIXEL_SIZE}
-            backgroundColor={0x000000}
-            justifyContent="center"
-            alignItems="center"
-            flexDirection="column"
-            gap={4}
-            fontFamilies={fontFamilies}
-          >
-            <Text fontSize={width / PIXEL_SIZE * 0.05} color={0x666666} textAlign="center" fontFamily="ja">
-              ライブ配信のURLを入力
-            </Text>
-            <Text fontSize={width / PIXEL_SIZE * 0.035} color={0x666666} textAlign="center">
-              HLS .m3u8
-            </Text>
-          </Container>
+          <MessageScreen
+            width={width}
+            screenHeight={screenHeight}
+            message={texts.enterUrl}
+            caption="HLS .m3u8"
+          />
         ) : (
           <ErrorBoundary
             key={`error-boundary-${videoState.url}-${videoState.reloadKey}`}

@@ -1,5 +1,6 @@
 import { type FC, useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import type { Group } from 'three'
+import { useLanguage } from '../../contexts/LanguageContext'
 import { type SeatControlInput, type SeatEntry, useSeatContext } from '../../contexts/SeatContext'
 import { Interactable } from '../Interactable'
 import { useVehicleSlot } from '../Vehicle/context'
@@ -34,13 +35,14 @@ export const Seat: FC<Props> = ({
   onEnter,
   onLeave,
   onControlInput,
-  interactionText = DEFAULT_INTERACTION_TEXT,
+  interactionText,
   enabled = true,
   children,
   ...groupProps
 }) => {
   const { registerSeat, unregisterSeat, sit, getOccupantId, subscribeOccupancy, getLocalUserId } =
     useSeatContext()
+  const language = useLanguage()
   const groupRef = useRef<Group>(null)
   const driverRef = useRef(driver)
   driverRef.current = driver
@@ -140,7 +142,7 @@ export const Seat: FC<Props> = ({
       <Interactable
         id={id}
         onInteract={handleInteract}
-        interactionText={interactionText}
+        interactionText={interactionText ?? DEFAULT_INTERACTION_TEXT[language]}
         enabled={enabled && occupantId === null}
       >
         {children}
