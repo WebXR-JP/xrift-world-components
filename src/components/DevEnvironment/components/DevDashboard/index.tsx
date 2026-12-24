@@ -3,6 +3,8 @@ import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { DEV_OVERLAY_ATTRIBUTE } from '../../utils'
 import { closeButtonStyle, overlayStyle, titleStyle } from '../DevDialogs/styles'
 import type { DevDebugStore } from '../DevDebug/store'
+import { LanguageSetting } from '../DevLanguage/LanguageSetting'
+import type { DevLanguageStore } from '../DevLanguage/store'
 import {
   activeNavItemStyle,
   contentAreaStyle,
@@ -96,13 +98,14 @@ interface DashboardProps {
   isOpen: boolean
   onClose: () => void
   debugStore: DevDebugStore
+  languageStore: DevLanguageStore
 }
 
 /**
- * ダッシュボード（本番の InstanceDashboard の見た目）。DevEnvironment にある設定は「設定」の開発向けだけなので、
+ * ダッシュボード（本番の InstanceDashboard の見た目）。DevEnvironment にある設定は言語と開発向けだけなので、
  * タブは「設定」の 1 つだけ出す。Esc・× ・外側のクリックで閉じる
  */
-export function DevDashboard({ isOpen, onClose, debugStore }: DashboardProps) {
+export function DevDashboard({ isOpen, onClose, debugStore, languageStore }: DashboardProps) {
   const modalRef = useRef<HTMLDivElement>(null)
   const isDebugVisible = useSyncExternalStore(
     debugStore.subscribe,
@@ -165,6 +168,10 @@ export function DevDashboard({ isOpen, onClose, debugStore }: DashboardProps) {
             </div>
           </nav>
           <div style={contentAreaStyle}>
+            <section>
+              <h3 style={sectionTitleStyle}>表示</h3>
+              <LanguageSetting store={languageStore} />
+            </section>
             <section>
               <h3 style={sectionTitleStyle}>開発向け設定</h3>
               <div style={toggleOptionStyle}>

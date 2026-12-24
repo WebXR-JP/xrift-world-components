@@ -5,6 +5,7 @@ import { DevEnvironment } from '../src/components/DevEnvironment'
 import { SpawnPoint } from '../src/components/SpawnPoint'
 import { ScreenShareProvider, type ScreenShareContextValue } from '../src/contexts/ScreenShareContext'
 import { TextInput } from '../src/components/TextInput'
+import { type Language, useLanguage } from '../src/contexts/LanguageContext'
 import { useConfirm } from '../src/hooks/useConfirm'
 import { useWorldStorage } from '../src/hooks/useWorldStorage'
 import { Text } from '@react-three/drei'
@@ -106,6 +107,18 @@ function StorageCounter() {
   )
 }
 
+const WELCOME: Record<Language, string> = { ja: 'ようこそ', en: 'Welcome', ko: '환영합니다' }
+
+/** useLanguage の確認用（テレポートの柱の上）。ダッシュボードの「言語」で切り替わる */
+function LanguageSign() {
+  const language = useLanguage()
+  return (
+    <Text position={[5, 2.2, 8]} rotation={[0, Math.PI, 0]} fontSize={0.2} color="white">
+      {WELCOME[language]}
+    </Text>
+  )
+}
+
 /** dev 用の画面共有モック（getDisplayMedia で実際に画面共有できる） */
 function DevScreenShareProvider({ children }: { children: ReactNode }) {
   const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null)
@@ -159,6 +172,7 @@ function App() {
         <ConfirmButton />
         <TextInputBoard />
         <StorageCounter />
+        <LanguageSign />
       </DevScreenShareProvider>
     </DevEnvironment>
   )
