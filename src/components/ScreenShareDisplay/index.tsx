@@ -1,8 +1,10 @@
 import { Text } from '@react-three/drei'
 import { memo, useCallback, useMemo } from 'react'
 import * as THREE from 'three'
+import { useLanguage } from '../../contexts/LanguageContext'
 import { useScreenShareContext } from '../../contexts/ScreenShareContext'
 import { Interactable } from '../Interactable'
+import { TEXTS } from './constants'
 import { usePlaceholderTexture, useVideoTexture } from './hooks'
 import type { Props } from './types'
 
@@ -26,7 +28,8 @@ export const ScreenShareDisplay = memo(({
   placeholderImageUrl,
 }: Props) => {
   const { videoElement, isSharing, startScreenShare, stopScreenShare, isRoomConnected } = useScreenShareContext()
-  const interactionText = isSharing ? '画面共有を停止' : '画面共有を開始'
+  const texts = TEXTS[useLanguage()]
+  const interactionText = isSharing ? texts.stop : texts.start
   const screenSize = useMemo<[number, number]>(() => [width, width * (9 / 16)], [width])
   const { texture, hasVideo, videoSize } = useVideoTexture(videoElement, screenSize, targetFps)
   const { placeholderTexture, placeholderSize } = usePlaceholderTexture(placeholderImageUrl, screenSize)
@@ -91,7 +94,7 @@ export const ScreenShareDisplay = memo(({
           textAlign="center"
           material-side={THREE.FrontSide}
         >
-          {isRoomConnected ? 'クリックして画面共有' : '音声通話に接続できていません'}
+          {isRoomConnected ? texts.guide : texts.disconnected}
         </Text>
       )}
     </group>

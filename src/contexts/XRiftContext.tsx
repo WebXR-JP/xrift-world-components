@@ -1,6 +1,7 @@
 import React, { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react'
 import type { Object3D } from 'three'
 import { InstanceStateProvider, type InstanceStateContextValue } from './InstanceStateContext'
+import { DEFAULT_LANGUAGE, type Language, LanguageContext } from './LanguageContext'
 import { ScreenShareProvider, type ScreenShareContextValue } from './ScreenShareContext'
 import { SpawnPointProvider, type SpawnPointContextValue } from './SpawnPointContext'
 import {
@@ -226,6 +227,11 @@ interface Props {
    * 指定しない場合は Provider をスキップ（フォールバックで 'placed' が返る）
    */
   placementMode?: PlacementMode
+  /**
+   * 画面の言語（オプション）
+   * このパッケージの部品が自分で持つ文を、この言語で出す。指定しない場合は日本語
+   */
+  language?: Language
   children: ReactNode
 }
 
@@ -270,6 +276,7 @@ export const XRiftProvider = ({
   itemLoaderImplementation,
   worldAudioImplementation,
   placementMode,
+  language = DEFAULT_LANGUAGE,
   children,
 }: Props) => {
   // インタラクト可能なオブジェクトの管理
@@ -383,6 +390,7 @@ export const XRiftProvider = ({
   }), [baseUrl, interactableObjects, registerInteractable, unregisterInteractable])
 
   const providers: Array<[React.ComponentType<any>, Record<string, unknown>]> = [
+    [LanguageContext.Provider, { value: language }],
     [ScreenShareProvider, { value: screenShareImpl }],
     [TextInputProvider, { value: textInputImpl }],
     [FileInputProvider, { value: fileInputImpl }],
