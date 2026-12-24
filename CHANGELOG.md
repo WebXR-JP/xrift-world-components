@@ -1,5 +1,11 @@
 # @xrift/world-components
 
+## 0.78.0
+
+### Minor Changes
+
+- b9e2cd1: `XRiftProvider` に `language`（`'ja' | 'en' | 'ko'`）を渡せるようにし、`ScreenShareDisplay` の案内文をその言語で出す。渡さなければ、これまでどおり日本語
+
 ## 0.77.4
 
 ### Patch Changes
