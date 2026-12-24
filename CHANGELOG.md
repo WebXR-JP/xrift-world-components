@@ -1,5 +1,15 @@
 # @xrift/world-components
 
+## 0.79.0
+
+### Minor Changes
+
+- 467a81f: `XRiftProvider` の `language` に合わせて、部品が持つ既定の文も英語・韓国語で出す。対象は `Portal`・`useInstance` の移動の確認・`VideoPlayer`・`LiveVideoPlayer`・`EntryLogBoard`・`TagBoard`・`Seat`・`TextInput`。文言を props で渡しているところと、`language` を渡さないときの日本語の表示は変わらない
+
+### Patch Changes
+
+- 4388565: URL が無い `LiveVideoPlayer` の画面で、見上げたり見下ろしたりすると案内文の明るさが変わるのを直す
+
 ## 0.78.0
 
 ### Minor Changes
