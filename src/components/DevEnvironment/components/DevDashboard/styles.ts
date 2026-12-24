@@ -67,10 +67,14 @@ export const dashboardHeaderStyle: CSSProperties = {
   padding: '16px 32px',
 }
 
+/** 横に並ばない幅（スマホ）では、中身をタブの下に折り返す */
 export const dashboardContainerStyle: CSSProperties = {
   display: 'flex',
+  flexWrap: 'wrap',
+  alignContent: 'flex-start',
   flex: 1,
   minHeight: 0,
+  overflowY: 'auto',
   paddingLeft: 32,
 }
 
@@ -107,8 +111,8 @@ export const contentAreaStyle: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: 24,
-  flexGrow: 1,
-  overflowY: 'auto',
+  flex: '1 1 320px',
+  minWidth: 0,
   padding: '24px 32px',
 }
 

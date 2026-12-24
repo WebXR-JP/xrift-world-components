@@ -10,6 +10,7 @@ import { SpawnPointProvider } from '../../contexts/SpawnPointContext'
 import { TeleportProvider } from '../../contexts/TeleportContext'
 import { WorldStorageProvider } from '../../contexts/WorldStorageContext'
 import { ConfirmProvider } from '../../contexts/ConfirmContext'
+import { DEFAULT_LANGUAGE, LanguageContext } from '../../contexts/LanguageContext'
 import { TextInputProvider, type TextInputContextValue } from '../../contexts/TextInputContext'
 import { UsersProvider, type UsersContextValue, type User } from '../../contexts/UsersContext'
 import { XRiftContext, type XRiftContextValue } from '../../contexts/XRiftContext'
@@ -55,6 +56,7 @@ import { DevXRInput } from './components/DevXR/DevXRInput'
 import { EnterVRButton } from './components/DevXR/EnterVRButton'
 import type { DevVRInput } from './components/DevXR/types'
 import { createDevDebugStore } from './components/DevDebug/store'
+import { createDevLanguageStore } from './components/DevLanguage/store'
 import { RenderStatsCollector } from './components/DevDebug/RenderStatsCollector'
 import { DebugWindow } from './components/DevDebug/DebugWindow'
 import {
@@ -178,7 +180,14 @@ export function DevEnvironment({
     debugStore.isVisible,
     () => false,
   )
-  // ダッシュボード（本番と同じく右上の ☰ か Esc で開く）。今はデバッグウィンドウの切り替えだけを置いている
+  // 画面の言語（useLanguage() の値）。本番ではプラットフォームの言語設定が渡るので、ここではダッシュボードで選ぶ
+  const [languageStore] = useState(createDevLanguageStore)
+  const language = useSyncExternalStore(
+    languageStore.subscribe,
+    languageStore.getLanguage,
+    () => DEFAULT_LANGUAGE,
+  )
+  // ダッシュボード（本番と同じく右上の ☰ か Esc で開く）。言語とデバッグウィンドウの切り替えを置いている
   const [isDashboardOpen, setIsDashboardOpen] = useState(false)
   const openDashboard = useCallback(() => setIsDashboardOpen(true), [])
   const closeDashboard = useCallback(() => setIsDashboardOpen(false), [])
@@ -379,7 +388,9 @@ export function DevEnvironment({
                                 />
                                 <GrabSystem store={grabStore} canAim={canAimGrab} />
                                 <DevXRGrab store={grabStore} canGrab={canGrabByVR} />
-                                {children}
+                                <LanguageContext.Provider value={language}>
+                                  {children}
+                                </LanguageContext.Provider>
                               </TextInputProvider>
                             </ConfirmProvider>
                           </WorldStorageProvider>
@@ -421,6 +432,7 @@ export function DevEnvironment({
         isOpen={isDashboardOpen && !isInVR}
         onClose={closeDashboard}
         debugStore={debugStore}
+        languageStore={languageStore}
       />
       <ConfirmModal store={dialogStore} hidden={isInVR} />
       <TextInputOverlay store={dialogStore} />

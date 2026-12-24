@@ -324,6 +324,7 @@ export { useSharedFile } from './hooks/useSharedFile'
 export { useWorldStorage } from './hooks/useWorldStorage'
 export { useServerClock, type UseServerClockResult } from './hooks/useServerClock'
 export { useViewpoint, type UseViewpointResult } from './hooks/useViewpoint'
+export { useLanguage, type Language } from './contexts/LanguageContext'
 export {
   computeTargetTime,
   decideVideoSyncAction,
