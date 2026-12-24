@@ -10,11 +10,11 @@ export interface Tag {
 
 /** TagBoard のプロパティ */
 export interface TagBoardProps {
-  /** 表示・選択対象のタグ（省略時はデフォルトを使用） */
+  /** 表示・選択対象のタグ（省略時は画面の言語に合わせた既定のタグ） */
   tags?: Tag[];
   /** 表示列数（省略時は3列） */
   columns?: number;
-  /** タイトル文言 */
+  /** タイトル文言（省略時は画面の言語に合わせた「タグ選択」） */
   title?: string;
   /** インスタンス状態のキー（複数ボード設置時の識別用） */
   instanceStateKey: string;

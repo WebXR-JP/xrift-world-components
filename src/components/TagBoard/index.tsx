@@ -10,24 +10,27 @@
  * - 両者の同期: インスタンス状態を通じた連携
  */
 import { useMemo, useState } from "react";
+import { useLanguage } from "../../contexts/LanguageContext";
 import { useUsers } from "../../contexts/UsersContext";
 import { TagSelector } from "./components/TagSelector";
 import { TagDisplay } from "./components/TagDisplay";
-import { DEFAULT_COLUMNS, DEFAULT_TAGS, DEFAULT_TITLE } from "./constants";
+import { DEFAULT_COLUMNS, DEFAULT_TAGS, TEXTS } from "./constants";
 import { type TagBoardProps } from "./types";
 import { splitIntoColumns } from "./utils";
 
 export { type TagBoardProps, type Tag } from "./types";
 
 export const TagBoard = ({
-  tags = DEFAULT_TAGS,
+  tags: customTags,
   columns = DEFAULT_COLUMNS,
-  title = DEFAULT_TITLE,
+  title,
   instanceStateKey,
   position = [0, 0, 0],
   rotation = [0, 0, 0],
   scale = 1,
 }: TagBoardProps) => {
+  const language = useLanguage();
+  const tags = customTags ?? DEFAULT_TAGS[language];
   const { remoteUsers, getMovement, getLocalMovement, localUser, getAvatarHeight, getLocalAvatarHeight } = useUsers();
   const [tagsVisible, setTagsVisible] = useState(true);
 
@@ -41,7 +44,7 @@ export const TagBoard = ({
       {/* タグ選択ボード UI */}
       <TagSelector
         tags={tagColumns}
-        title={title}
+        title={title ?? TEXTS[language].title}
         instanceStateKey={instanceStateKey}
         position={position}
         rotation={rotation}

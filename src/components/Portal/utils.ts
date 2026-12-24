@@ -1,6 +1,9 @@
+import { NAVIGATE_TEXTS } from '../../constants/navigateTexts'
 import type { ConfirmOptions } from '../../contexts/ConfirmContext'
 import type { InstanceInfo } from '../../contexts/InstanceContext'
+import type { Language } from '../../contexts/LanguageContext'
 import type { WorldInfo } from '../../contexts/WorldContext'
+import { TEXTS } from './constants'
 import type { PortalInfo, PortalTarget } from './types'
 
 /**
@@ -75,19 +78,22 @@ export const toPortalInfoFromWorld = (info: WorldInfo): PortalInfo => ({
  * くぐる前の確認モーダルの文面。
  * 部屋行きは部屋名と人数を出す。ワールド行きは入る部屋がその場で決まるので出さない
  */
-export const buildPortalConfirmOptions = (info: PortalInfo): ConfirmOptions => ({
-  title: info.worldName,
-  message:
-    info.kind === 'instance'
-      ? `「${info.instanceName}」に移動しますか？\n👥 ${info.currentUsers}/${info.maxCapacity}`
-      : 'このワールドに移動しますか？',
-  confirmLabel: '移動する',
-  cancelLabel: 'キャンセル',
-})
+export const buildPortalConfirmOptions = (info: PortalInfo, language: Language): ConfirmOptions => {
+  const texts = NAVIGATE_TEXTS[language]
+  return {
+    title: info.worldName,
+    message:
+      info.kind === 'instance'
+        ? `${texts.toInstance(info.instanceName)}\n👥 ${info.currentUsers}/${info.maxCapacity}`
+        : texts.toWorld,
+    confirmLabel: texts.confirm,
+    cancelLabel: texts.cancel,
+  }
+}
 
 /** ポータルにインタラクトしたときの案内。名前が取れるまでは名前を省く */
-export const buildPortalDetailText = (info: PortalInfo | null): string =>
-  info ? `${info.worldName}の詳細を表示` : 'ワールドの詳細を表示'
+export const buildPortalDetailText = (info: PortalInfo | null, language: Language): string =>
+  info ? TEXTS[language].detail(info.worldName) : TEXTS[language].detailUnnamed
 
 /**
  * インタラクトで詳細を開くワールド。ワールド行きは指定の worldId、

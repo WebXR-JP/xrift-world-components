@@ -15,8 +15,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Text } from "@react-three/drei";
 
+import { useLanguage } from "../../../../contexts/LanguageContext";
 import { useUsers } from "../../../../contexts/UsersContext";
 import { useInstanceState } from "../../../../hooks/useInstanceState";
+import { TEXTS } from "../../constants";
 import { type TagSelectorProps } from "../../types";
 import { ActionButton } from "./components/ActionButton";
 import { TagButton } from "./components/TagButton";
@@ -32,6 +34,7 @@ export const TagSelector = ({
   tagsVisible,
   onTagsVisibleChange,
 }: TagSelectorProps) => {
+  const texts = TEXTS[useLanguage()];
   const { localUser } = useUsers();
   const stateKey = `tag-${instanceStateKey}-${localUser?.id}`;
 
@@ -90,25 +93,25 @@ export const TagSelector = ({
       {/* アクションボタン群 */}
       <ActionButton
         id="tag-clear-button"
-        label="全削除"
+        label={texts.clear}
         color={0xff6666}
         width={layout.buttonWidth}
         height={0.35 * scale}
         scale={scale}
         position={[layout.buttonLeftX, layout.buttonGroupY - 0.3 * scale, -0.01]}
         onInteract={handleClear}
-        interactionText="選択をクリア"
+        interactionText={texts.clearHint}
       />
       <ActionButton
         id="tag-visibility-toggle"
-        label={tagsVisible ? "非表示" : "表示"}
+        label={tagsVisible ? texts.hide : texts.show}
         color={tagsVisible ? 0x00aa00 : 0xaa0000}
         width={layout.buttonWidth}
         height={0.35 * scale}
         scale={scale}
         position={[layout.buttonRightX, layout.buttonGroupY - 0.3 * scale, -0.01]}
         onInteract={handleToggleVisibility}
-        interactionText={tagsVisible ? "タグを非表示" : "タグを表示"}
+        interactionText={tagsVisible ? texts.hideHint : texts.showHint}
       />
 
       {/* タグボタン群 */}

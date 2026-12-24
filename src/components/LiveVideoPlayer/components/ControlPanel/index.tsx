@@ -1,6 +1,8 @@
 import { memo, useCallback, useMemo } from 'react'
 import { Container, Text } from '@react-three/uikit'
+import { useLanguage } from '../../../../contexts/LanguageContext'
 import { useTextInputContext } from '../../../../contexts/TextInputContext'
+import { TEXTS } from '../../constants'
 
 interface Props {
   id: string
@@ -81,11 +83,12 @@ export const ControlPanel = memo(
     const panelHeight = pxHeight * PANEL_HEIGHT_RATIO
 
     const { requestTextInput } = useTextInputContext()
+    const { urlPlaceholder } = TEXTS[useLanguage()]
 
     const handleUrlInput = useCallback(() => {
       requestTextInput({
         id: `${id}-url-input`,
-        placeholder: 'ライブストリームのURLを入力',
+        placeholder: urlPlaceholder,
         initialValue: url,
         onSubmit: (value) => {
           if (value && value.trim() !== '') {
@@ -93,7 +96,7 @@ export const ControlPanel = memo(
           }
         },
       })
-    }, [id, url, onUrlChange, requestTextInput])
+    }, [id, url, onUrlChange, requestTextInput, urlPlaceholder])
 
     const volumeSegments = useMemo(() => {
       return Array.from({ length: VOLUME_SEGMENTS }).map((_, i) => {

@@ -148,28 +148,44 @@ describe('buildPortalConfirmOptions', () => {
       instanceName: 'Room A',
       currentUsers: 3,
       maxCapacity: 20,
-    })
+    }, 'ja')
     expect(options.title).toBe('Lobby')
     expect(options.message).toBe('「Room A」に移動しますか？\n👥 3/20')
     expect(options.confirmLabel).toBe('移動する')
   })
 
   it('ワールド行きは部屋名・人数を出さない', () => {
-    const options = buildPortalConfirmOptions({ kind: 'world', worldId: 'w1', worldName: 'Lobby', thumbnailUrl: null })
+    const options = buildPortalConfirmOptions({ kind: 'world', worldId: 'w1', worldName: 'Lobby', thumbnailUrl: null }, 'ja')
     expect(options.title).toBe('Lobby')
     expect(options.message).toBe('このワールドに移動しますか？')
+  })
+
+  it('選んだ言語で出す', () => {
+    const info = { kind: 'world' as const, worldId: 'w1', worldName: 'Lobby', thumbnailUrl: null }
+    expect(buildPortalConfirmOptions(info, 'en')).toEqual({
+      title: 'Lobby',
+      message: 'Go to this world?',
+      confirmLabel: 'Go',
+      cancelLabel: 'Cancel',
+    })
   })
 })
 
 describe('buildPortalDetailText', () => {
   it('ワールド名を入れる', () => {
-    expect(buildPortalDetailText({ kind: 'world', worldId: 'w1', worldName: 'ロビー', thumbnailUrl: null })).toBe(
+    expect(buildPortalDetailText({ kind: 'world', worldId: 'w1', worldName: 'ロビー', thumbnailUrl: null }, 'ja')).toBe(
       'ロビーの詳細を表示',
     )
   })
 
   it('情報が取れるまでは名前を省く', () => {
-    expect(buildPortalDetailText(null)).toBe('ワールドの詳細を表示')
+    expect(buildPortalDetailText(null, 'ja')).toBe('ワールドの詳細を表示')
+  })
+
+  it('選んだ言語の語順で名前を入れる', () => {
+    const info = { kind: 'world' as const, worldId: 'w1', worldName: 'Lobby', thumbnailUrl: null }
+    expect(buildPortalDetailText(info, 'en')).toBe('View details of Lobby')
+    expect(buildPortalDetailText(info, 'ko')).toBe('Lobby 상세 보기')
   })
 })
 

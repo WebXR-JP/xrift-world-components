@@ -11,6 +11,7 @@
 import { useMemo } from 'react'
 import { Text } from '@react-three/drei'
 
+import { useLanguage } from '../../contexts/LanguageContext'
 import { LogRow, ROW_HEIGHT } from './components/LogRow'
 import {
   DEFAULT_COLORS,
@@ -18,6 +19,7 @@ import {
   DEFAULT_LABELS,
   DEFAULT_MAX_ENTRIES,
   DEFAULT_STATE_NAMESPACE,
+  TITLE,
 } from './constants'
 import { useEntryLog } from './hooks/useEntryLog'
 import { type Colors, type Labels, type Props } from './types'
@@ -25,7 +27,6 @@ import { defaultFormatTimestamp } from './utils'
 
 export type { Props as EntryLogBoardProps } from './types'
 
-const TITLE = '入退室ログ'
 const BOARD_PADDING = 0.15
 const TITLE_HEIGHT = 0.35
 
@@ -42,9 +43,10 @@ export const EntryLogBoard = ({
   onJoin,
   onLeave,
 }: Props) => {
+  const language = useLanguage()
   const labels: Labels = useMemo(
-    () => ({ ...DEFAULT_LABELS, ...labelsOverride }),
-    [labelsOverride],
+    () => ({ ...DEFAULT_LABELS[language], ...labelsOverride }),
+    [language, labelsOverride],
   )
   const colors: Colors = useMemo(
     () => ({ ...DEFAULT_COLORS, ...colorsOverride }),
@@ -86,7 +88,7 @@ export const EntryLogBoard = ({
         anchorY="middle"
         fontWeight="bold"
       >
-        {TITLE}
+        {TITLE[language]}
       </Text>
 
       {/* ログ行 */}

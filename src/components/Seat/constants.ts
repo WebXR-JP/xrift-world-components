@@ -1,3 +1,4 @@
+import type { Language } from '../../contexts/LanguageContext'
 import type { SeatExitOffset } from './types'
 
 /**
@@ -6,4 +7,8 @@ import type { SeatExitOffset } from './types'
  */
 export const DEFAULT_EXIT_OFFSET: Required<SeatExitOffset> = { forward: 0.6, right: 0, up: 0 }
 
-export const DEFAULT_INTERACTION_TEXT = '座る'
+export const DEFAULT_INTERACTION_TEXT: Record<Language, string> = {
+  ja: '座る',
+  en: 'Sit',
+  ko: '앉기',
+}
