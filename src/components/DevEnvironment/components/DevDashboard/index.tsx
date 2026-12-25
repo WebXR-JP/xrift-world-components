@@ -5,6 +5,8 @@ import { closeButtonStyle, overlayStyle, titleStyle } from '../DevDialogs/styles
 import type { DevDebugStore } from '../DevDebug/store'
 import { LanguageSetting } from '../DevLanguage/LanguageSetting'
 import type { DevLanguageStore } from '../DevLanguage/store'
+import { MuteSetting } from '../DevMute/MuteSetting'
+import type { DevMuteStore } from '../DevMute/store'
 import {
   activeNavItemStyle,
   contentAreaStyle,
@@ -99,13 +101,20 @@ interface DashboardProps {
   onClose: () => void
   debugStore: DevDebugStore
   languageStore: DevLanguageStore
+  muteStore: DevMuteStore
 }
 
 /**
- * ダッシュボード（本番の InstanceDashboard の見た目）。DevEnvironment にある設定は言語と開発向けだけなので、
+ * ダッシュボード（本番の InstanceDashboard の見た目）。DevEnvironment にある設定は言語・ミュート・開発向けだけなので、
  * タブは「設定」の 1 つだけ出す。Esc・× ・外側のクリックで閉じる
  */
-export function DevDashboard({ isOpen, onClose, debugStore, languageStore }: DashboardProps) {
+export function DevDashboard({
+  isOpen,
+  onClose,
+  debugStore,
+  languageStore,
+  muteStore,
+}: DashboardProps) {
   const modalRef = useRef<HTMLDivElement>(null)
   const isDebugVisible = useSyncExternalStore(
     debugStore.subscribe,
@@ -171,6 +180,10 @@ export function DevDashboard({ isOpen, onClose, debugStore, languageStore }: Das
             <section>
               <h3 style={sectionTitleStyle}>表示</h3>
               <LanguageSetting store={languageStore} />
+            </section>
+            <section>
+              <h3 style={sectionTitleStyle}>マイク</h3>
+              <MuteSetting store={muteStore} />
             </section>
             <section>
               <h3 style={sectionTitleStyle}>開発向け設定</h3>

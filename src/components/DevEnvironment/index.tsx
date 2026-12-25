@@ -11,6 +11,7 @@ import { TeleportProvider } from '../../contexts/TeleportContext'
 import { WorldStorageProvider } from '../../contexts/WorldStorageContext'
 import { ConfirmProvider } from '../../contexts/ConfirmContext'
 import { DEFAULT_LANGUAGE, LanguageContext } from '../../contexts/LanguageContext'
+import { MutedUserIdsContext, NO_MUTED_USER_IDS } from '../../contexts/MutedUserIdsContext'
 import { TextInputProvider, type TextInputContextValue } from '../../contexts/TextInputContext'
 import { UsersProvider, type UsersContextValue, type User } from '../../contexts/UsersContext'
 import { XRiftContext, type XRiftContextValue } from '../../contexts/XRiftContext'
@@ -57,6 +58,8 @@ import { EnterVRButton } from './components/DevXR/EnterVRButton'
 import type { DevVRInput } from './components/DevXR/types'
 import { createDevDebugStore } from './components/DevDebug/store'
 import { createDevLanguageStore } from './components/DevLanguage/store'
+import { DEV_MUTED_USER_IDS } from './components/DevMute/constants'
+import { createDevMuteStore } from './components/DevMute/store'
 import { RenderStatsCollector } from './components/DevDebug/RenderStatsCollector'
 import { DebugWindow } from './components/DevDebug/DebugWindow'
 import {
@@ -187,7 +190,10 @@ export function DevEnvironment({
     languageStore.getLanguage,
     () => DEFAULT_LANGUAGE,
   )
-  // ダッシュボード（本番と同じく右上の ☰ か Esc で開く）。言語とデバッグウィンドウの切り替えを置いている
+  // 自分のミュート（useMutedUserIds() の値）。本番ではマイクのオン・オフが渡るので、ここではダッシュボードで切り替える
+  const [muteStore] = useState(createDevMuteStore)
+  const isMuted = useSyncExternalStore(muteStore.subscribe, muteStore.isMuted, () => false)
+  // ダッシュボード（本番と同じく右上の ☰ か Esc で開く）。言語・ミュート・デバッグウィンドウの切り替えを置いている
   const [isDashboardOpen, setIsDashboardOpen] = useState(false)
   const openDashboard = useCallback(() => setIsDashboardOpen(true), [])
   const closeDashboard = useCallback(() => setIsDashboardOpen(false), [])
@@ -389,7 +395,11 @@ export function DevEnvironment({
                                 <GrabSystem store={grabStore} canAim={canAimGrab} />
                                 <DevXRGrab store={grabStore} canGrab={canGrabByVR} />
                                 <LanguageContext.Provider value={language}>
-                                  {children}
+                                  <MutedUserIdsContext.Provider
+                                    value={isMuted ? DEV_MUTED_USER_IDS : NO_MUTED_USER_IDS}
+                                  >
+                                    {children}
+                                  </MutedUserIdsContext.Provider>
                                 </LanguageContext.Provider>
                               </TextInputProvider>
                             </ConfirmProvider>
@@ -433,6 +443,7 @@ export function DevEnvironment({
         onClose={closeDashboard}
         debugStore={debugStore}
         languageStore={languageStore}
+        muteStore={muteStore}
       />
       <ConfirmModal store={dialogStore} hidden={isInVR} />
       <TextInputOverlay store={dialogStore} />

@@ -2,6 +2,7 @@ import React, { createContext, type ReactNode, useCallback, useContext, useMemo,
 import type { Object3D } from 'three'
 import { InstanceStateProvider, type InstanceStateContextValue } from './InstanceStateContext'
 import { DEFAULT_LANGUAGE, type Language, LanguageContext } from './LanguageContext'
+import { MutedUserIdsContext, NO_MUTED_USER_IDS } from './MutedUserIdsContext'
 import { ScreenShareProvider, type ScreenShareContextValue } from './ScreenShareContext'
 import { SpawnPointProvider, type SpawnPointContextValue } from './SpawnPointContext'
 import {
@@ -232,6 +233,14 @@ interface Props {
    * このパッケージの部品が自分で持つ文を、この言語で出す。指定しない場合は日本語
    */
   language?: Language
+  /**
+   * マイクをミュートしている人の id（オプション）。自分も含め、`useUsers()` の `User.id` と同じ id を入れる
+   *
+   * 注入側への契約: 中身が変わったら新しい Set に差し替える。同じ Set を書き換えても、
+   * `useMutedUserIds()` を使う部品は再レンダーされない。逆に、中身が同じ間は同じ Set を渡し続ける
+   * （差し替えるたびに再レンダーされる）。指定しない場合は誰も入っていない
+   */
+  mutedUserIds?: ReadonlySet<string>
   children: ReactNode
 }
 
@@ -277,6 +286,7 @@ export const XRiftProvider = ({
   worldAudioImplementation,
   placementMode,
   language = DEFAULT_LANGUAGE,
+  mutedUserIds = NO_MUTED_USER_IDS,
   children,
 }: Props) => {
   // インタラクト可能なオブジェクトの管理
@@ -391,6 +401,7 @@ export const XRiftProvider = ({
 
   const providers: Array<[React.ComponentType<any>, Record<string, unknown>]> = [
     [LanguageContext.Provider, { value: language }],
+    [MutedUserIdsContext.Provider, { value: mutedUserIds }],
     [ScreenShareProvider, { value: screenShareImpl }],
     [TextInputProvider, { value: textInputImpl }],
     [FileInputProvider, { value: fileInputImpl }],
