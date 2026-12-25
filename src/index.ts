@@ -325,6 +325,7 @@ export { useWorldStorage } from './hooks/useWorldStorage'
 export { useServerClock, type UseServerClockResult } from './hooks/useServerClock'
 export { useViewpoint, type UseViewpointResult } from './hooks/useViewpoint'
 export { useLanguage, type Language } from './contexts/LanguageContext'
+export { useMutedUserIds } from './contexts/MutedUserIdsContext'
 export {
   computeTargetTime,
   decideVideoSyncAction,

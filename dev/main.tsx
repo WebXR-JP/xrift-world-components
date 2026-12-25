@@ -6,6 +6,8 @@ import { SpawnPoint } from '../src/components/SpawnPoint'
 import { ScreenShareProvider, type ScreenShareContextValue } from '../src/contexts/ScreenShareContext'
 import { TextInput } from '../src/components/TextInput'
 import { type Language, useLanguage } from '../src/contexts/LanguageContext'
+import { useMutedUserIds } from '../src/contexts/MutedUserIdsContext'
+import { useUsers } from '../src/contexts/UsersContext'
 import { useConfirm } from '../src/hooks/useConfirm'
 import { useWorldStorage } from '../src/hooks/useWorldStorage'
 import { Text } from '@react-three/drei'
@@ -119,6 +121,18 @@ function LanguageSign() {
   )
 }
 
+/** useMutedUserIds の確認用（言語の文の上）。ダッシュボードの「ミュート」で切り替わる */
+function MuteSign() {
+  const { localUser } = useUsers()
+  const mutedUserIds = useMutedUserIds()
+  const isMuted = localUser !== null && mutedUserIds.has(localUser.id)
+  return (
+    <Text position={[5, 2.5, 8]} rotation={[0, Math.PI, 0]} fontSize={0.2} color="white">
+      {isMuted ? 'ミュート中' : 'マイクはオン'}
+    </Text>
+  )
+}
+
 /** dev 用の画面共有モック（getDisplayMedia で実際に画面共有できる） */
 function DevScreenShareProvider({ children }: { children: ReactNode }) {
   const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null)
@@ -173,6 +187,7 @@ function App() {
         <TextInputBoard />
         <StorageCounter />
         <LanguageSign />
+        <MuteSign />
       </DevScreenShareProvider>
     </DevEnvironment>
   )
