@@ -90,6 +90,14 @@ export {
   type TeleportContextValue,
   type TeleportDestination,
 } from './contexts/TeleportContext'
+export {
+  ChatContext,
+  ChatProvider,
+  useChatContext,
+  createDefaultChatImplementation,
+  CHAT_MESSAGE_MAX_LENGTH,
+  type ChatContextValue,
+} from './contexts/ChatContext'
 
 export {
   InstanceEventContext,
@@ -311,6 +319,7 @@ export { useSpawnPoint } from './hooks/useSpawnPoint'
 export { useConfirm } from './hooks/useConfirm'
 export { useFileInput } from './hooks/useFileInput'
 export { useTeleport } from './hooks/useTeleport'
+export { useChat } from './hooks/useChat'
 export { useLeaveSeat } from './hooks/useLeaveSeat'
 export { useInstance } from './hooks/useInstance'
 export { useWorld } from './hooks/useWorld'

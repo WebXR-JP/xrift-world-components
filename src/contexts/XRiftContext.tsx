@@ -43,6 +43,11 @@ import {
   createDefaultInstanceEventImplementation,
   type InstanceEventContextValue,
 } from './InstanceEventContext'
+import {
+  ChatProvider,
+  createDefaultChatImplementation,
+  type ChatContextValue,
+} from './ChatContext'
 import { PlacementStateProvider, type PlacementMode } from './PlacementStateContext'
 import {
   AudioVolumeProvider,
@@ -173,6 +178,11 @@ interface Props {
    */
   instanceEventImplementation?: InstanceEventContextValue
   /**
+   * チャット欄にメッセージを流す実装（オプション）
+   * 指定しない場合はデフォルト実装（console.log）が使用される
+   */
+  chatImplementation?: ChatContextValue
+  /**
    * 音量オーバーライドの実装（オプション）
    * 指定しない場合はデフォルト実装（no-op）が使用される
    */
@@ -274,6 +284,7 @@ export const XRiftProvider = ({
   usersImplementation,
   worldImplementation,
   instanceEventImplementation,
+  chatImplementation,
   audioVolumeImplementation,
   fileInputImplementation,
   sharedFileImplementation,
@@ -326,6 +337,12 @@ export const XRiftProvider = ({
   const teleportImpl = useMemo(
     () => teleportImplementation ?? createDefaultTeleportImplementation(),
     [teleportImplementation],
+  )
+
+  // チャット欄にメッセージを流す実装（指定がない場合はデフォルト実装を使用）
+  const chatImpl = useMemo(
+    () => chatImplementation ?? createDefaultChatImplementation(),
+    [chatImplementation],
   )
 
   // インスタンスイベントの実装（指定がない場合はデフォルト実装を使用）
@@ -412,6 +429,7 @@ export const XRiftProvider = ({
     [GrabbableProvider, { implementation: grabbableImplementation }],
     [SeatProvider, { implementation: seatImplementation }],
     [InstanceEventProvider, { value: instanceEventImpl }],
+    [ChatProvider, { value: chatImpl }],
     [TeleportProvider, { value: teleportImpl }],
     [ConfirmProvider, { value: confirmImpl }],
     [WorldProvider, { value: worldImpl }],
