@@ -1,5 +1,12 @@
 # @xrift/world-components
 
+## 0.81.1
+
+### Patch Changes
+
+- 22b1003: `DevEnvironment` で、PC の G キーを押しても `<Grabbable>` の物を掴めないのを直す。歩く・跳ぶなどに使うキー（WASD・矢印・Space・E・Shift）以外は横取りしなくなり、ワールドが自分で足したキー操作も届く。持っている物をクリックで使っている途中に別のウィンドウへ移っても、`onUseEnd` が呼ばれる
+- 22b1003: `DevEnvironment` で、キーを離したのに歩き続けてしまうのを直す。W などを押したまま Shift を押してから離したとき・別のウィンドウやタブへ切り替えたとき・Mac で Cmd を押している間に離したときに止まる
+
 ## 0.81.0
 
 ### Minor Changes
