@@ -22,7 +22,7 @@ import {
   DEV_AVATAR_HEIGHT,
   DEV_EYE_HEIGHT,
 } from '../constants'
-import { isGameKeyEvent } from '../utils'
+import { isGameKeyEvent, isPlayerKey } from '../utils'
 import type { DevSeatStore } from './DevSeat/store'
 import type { DevTeleportStore } from './DevTeleport/store'
 import { toDevPlacementPose, type DevPlacementPose } from './DevTeleport/utils'
@@ -190,17 +190,41 @@ export function PhysicsPlayer({
   }, [])
 
   useEffect(() => {
-    const shouldHandle = isGameKeyEvent
+    // 横取りするのは自分が使うキーだけ。ほかのキー（G で掴む・Esc でダッシュボード・ワールドが足した操作）は、
+    // このリスナーが window の capture で先に受けるので、止めるとどこにも届かなくなる
+    const shouldHandle = (event: KeyboardEvent) => isGameKeyEvent(event) && isPlayerKey(event)
+
+    // 押したときの key を、キー（code）ごとに覚えておく。Shift などを挟むと、同じキーでも離したときの key が
+    // 変わる（w → W）。離したときの key で消すと押したときの記録が残り、歩き続けてしまう
+    const pressedKeyNames = new Map<string, string>()
+
+    const releaseKey = (id: string) => {
+      const name = pressedKeyNames.get(id)
+      if (name === undefined) return
+      pressedKeyNames.delete(id)
+      pressedKeysRef.current.delete(id)
+      pressedKeysRef.current.delete(name)
+    }
+
+    // ウィンドウやタブから離れている間に離したキーは、keyup が届かない。全部離したものとして扱う
+    const releaseAllKeys = () => {
+      for (const id of [...pressedKeyNames.keys()]) releaseKey(id)
+    }
+
+    // Mac では Cmd を押している間に離したキーの keyup が届かない（Shift などの修飾キーは届く）。
+    // Cmd を離した時点で、Shift 以外は離したものとして扱う
+    const releaseKeysExceptShift = () => {
+      for (const [id, name] of [...pressedKeyNames]) {
+        if (name !== 'Shift') releaseKey(id)
+      }
+    }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (!shouldHandle(event)) return
-      // Esc は操作に使わない。止めると Esc でダッシュボードを開けなくなるので、伝播は止めない
-      if (event.key === 'Escape') return
-      const code = event.code
-      if (!pressedKeysRef.current.has(code)) {
-        pressedKeysRef.current.add(code)
-      }
-      if (event.key) {
+      const id = event.code || event.key
+      if (!pressedKeyNames.has(id)) {
+        pressedKeyNames.set(id, event.key)
+        pressedKeysRef.current.add(id)
         pressedKeysRef.current.add(event.key)
       }
       event.preventDefault()
@@ -209,12 +233,10 @@ export function PhysicsPlayer({
     }
 
     const handleKeyUp = (event: KeyboardEvent) => {
+      // 記録は、横取りするかに関わらず先に消す（押している間に入力欄へ移っても、押しっぱなしにしない）
+      releaseKey(event.code || event.key)
+      if (event.key === 'Meta') releaseKeysExceptShift()
       if (!shouldHandle(event)) return
-      if (event.key === 'Escape') return
-      pressedKeysRef.current.delete(event.code)
-      if (event.key) {
-        pressedKeysRef.current.delete(event.key)
-      }
       event.preventDefault()
       event.stopPropagation()
       event.stopImmediatePropagation()
@@ -223,10 +245,14 @@ export function PhysicsPlayer({
     const options = { passive: false, capture: true }
     window.addEventListener('keydown', handleKeyDown, options)
     window.addEventListener('keyup', handleKeyUp, options)
+    window.addEventListener('blur', releaseAllKeys)
+    document.addEventListener('visibilitychange', releaseAllKeys)
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown, options)
       window.removeEventListener('keyup', handleKeyUp, options)
+      window.removeEventListener('blur', releaseAllKeys)
+      document.removeEventListener('visibilitychange', releaseAllKeys)
     }
   }, [])
 

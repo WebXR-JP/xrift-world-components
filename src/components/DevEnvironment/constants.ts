@@ -13,6 +13,30 @@ export const DEFAULT_GRAVITY = 9.81
 export const DEFAULT_ALLOW_INFINITE_JUMP = true
 export const DEFAULT_CAMERA_NEAR = 0.01
 export const DEFAULT_CAMERA_FAR = 1000
+/**
+ * PhysicsPlayer が使うキー（移動・ジャンプと、座席で降りる・2 つ目のボタン）。event.code と event.key の両方で見る。
+ * **ここに入れたキーは PhysicsPlayer が横取りし、ほかの操作やワールドには届かない。** 使うキーだけを入れる
+ */
+export const PLAYER_KEYS: ReadonlySet<string> = new Set([
+  'KeyW',
+  'KeyA',
+  'KeyS',
+  'KeyD',
+  'w',
+  'a',
+  's',
+  'd',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Space',
+  ' ',
+  'KeyE',
+  'e',
+  'ShiftLeft',
+  'ShiftRight',
+])
 /** インタラクトできる距離（本番の MAX_INTERACTION_DISTANCE と同じ） */
 export const INTERACT_DISTANCE = 3.5
 /** World Storage を保存する localStorage の既定のキー */

@@ -5,6 +5,7 @@ import {
   type TextureDataType,
   UnsignedByteType,
 } from 'three'
+import { PLAYER_KEYS } from './constants'
 
 const OUTPUT_BUFFER_TYPE_MAP: Record<string, TextureDataType> = {
   UnsignedByteType,
@@ -42,6 +43,11 @@ export function isGameKeyEvent(event: {
   // 確認・文字入力の画面の中で押したキーは、画面の操作（Esc・Enter）に使う
   if (target.closest?.(`[${DEV_OVERLAY_ATTRIBUTE}]`)) return false
   return target.isContentEditable !== true
+}
+
+/** PhysicsPlayer が使うキーか（移動・ジャンプなど）。それ以外は横取りせず、掴む操作やワールドのキー操作へ流す */
+export function isPlayerKey(event: { code: string; key: string }): boolean {
+  return PLAYER_KEYS.has(event.code) || PLAYER_KEYS.has(event.key)
 }
 
 /**

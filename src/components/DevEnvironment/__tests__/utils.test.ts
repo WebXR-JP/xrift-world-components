@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { FloatType, HalfFloatType, Object3D, UnsignedByteType } from 'three'
-import { DEV_OVERLAY_ATTRIBUTE, invokeInteract, isGameKeyEvent, toThreeOutputBufferType } from '../utils'
+import {
+  DEV_OVERLAY_ATTRIBUTE,
+  invokeInteract,
+  isGameKeyEvent,
+  isPlayerKey,
+  toThreeOutputBufferType,
+} from '../utils'
 
 describe('toThreeOutputBufferType', () => {
   it('HalfFloatType 文字列を Three.js の HalfFloatType に変換する', () => {
@@ -78,5 +84,42 @@ describe('isGameKeyEvent（確認・文字入力の画面）', () => {
   it('画面の外なら操作にする', () => {
     const target = { tagName: 'BODY', closest: () => null }
     expect(isGameKeyEvent({ metaKey: false, ctrlKey: false, isComposing: false, target: target as unknown as EventTarget })).toBe(true)
+  })
+})
+
+describe('isPlayerKey', () => {
+  it.each([
+    ['KeyW', 'w'],
+    ['KeyA', 'a'],
+    ['KeyS', 's'],
+    ['KeyD', 'd'],
+    ['ArrowUp', 'ArrowUp'],
+    ['ArrowDown', 'ArrowDown'],
+    ['ArrowLeft', 'ArrowLeft'],
+    ['ArrowRight', 'ArrowRight'],
+    ['Space', ' '],
+    ['KeyE', 'e'],
+    ['ShiftLeft', 'Shift'],
+    ['ShiftRight', 'Shift'],
+  ])('歩く・跳ぶ・座席の操作に使う %s は true', (code, key) => {
+    expect(isPlayerKey({ code, key })).toBe(true)
+  })
+
+  it('Shift や Caps Lock で大文字になっても、同じキーとして扱う', () => {
+    expect(isPlayerKey({ code: 'KeyW', key: 'W' })).toBe(true)
+  })
+
+  it('配列が違って code が合わなくても、打った文字が合えば true', () => {
+    expect(isPlayerKey({ code: 'KeyZ', key: 'w' })).toBe(true)
+  })
+
+  it.each([
+    ['KeyG', 'g'],
+    ['KeyR', 'r'],
+    ['Escape', 'Escape'],
+    ['Tab', 'Tab'],
+    ['F5', 'F5'],
+  ])('使わない %s は false（掴む操作やワールドのキー操作へ流す）', (code, key) => {
+    expect(isPlayerKey({ code, key })).toBe(false)
   })
 })

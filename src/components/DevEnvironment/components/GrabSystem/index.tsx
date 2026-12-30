@@ -57,21 +57,26 @@ function GrabRaycaster({ store, canAim }: SystemProps) {
 
 /**
  * 掴む/置く/使うの入力を処理する（本番プラットフォームと同じ操作）
- * - G: 狙っている対象を掴む / 掴み中ならいまの位置に置く
+ * - G: 狙っている対象を掴む / 掴み中ならいまの位置に置く（VR 中は使わない。VR はグリップで掴む・離す）
  * - ホイール: 使わない（本番では持っている間も視点の切り替えに使う。距離は掴んだときのまま）
  * - Esc・タブの切り替え（ポインターロック解除）: 持ったまま（元の位置へは戻さない）
- * - クリック（掴み中・ロック中）: 押すと onUseStart、離すと onUseEnd（掴み中はインタラクトしない）
+ * - クリック（掴み中・ロック中）: 押すと onUseStart、離すと onUseEnd（掴み中はインタラクトしない）。
+ *   押したままウィンドウを離れたときも onUseEnd
  */
 function GrabInputHandler({ store }: Props) {
   const camera = useThree((s) => s.camera)
+  const gl = useThree((s) => s.gl)
 
   useEffect(() => {
     const grabOrRelease = () => {
       const state = store.getState()
       if (state.phase === 'holding') {
+        // VR のコントローラーで持っている物は、グリップを離したときに DevXRGrab が離す
+        if (state.vrHold) return
         store.release()
         return
       }
+      if (gl.xr.isPresenting) return
       if (!document.pointerLockElement) return
       if (!state.hoveredId) return
       store.grab(state.hoveredId, camera.position)
@@ -97,16 +102,23 @@ function GrabInputHandler({ store }: Props) {
       if (e.button !== 0) return
       store.useEnd()
     }
+    // 押したままウィンドウを離れると mouseup が届かないので、そこでやめる（VR のトリガーで使っている物は別）
+    const handleBlur = () => {
+      if (store.getState().vrHold) return
+      store.useEnd()
+    }
 
     window.addEventListener('keydown', handleKeyDown)
     window.addEventListener('mousedown', handleMouseDown)
     window.addEventListener('mouseup', handleMouseUp)
+    window.addEventListener('blur', handleBlur)
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
       window.removeEventListener('mousedown', handleMouseDown)
       window.removeEventListener('mouseup', handleMouseUp)
+      window.removeEventListener('blur', handleBlur)
     }
-  }, [store, camera])
+  }, [store, camera, gl])
 
   return null
 }
