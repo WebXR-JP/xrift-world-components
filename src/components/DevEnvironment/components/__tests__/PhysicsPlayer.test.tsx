@@ -13,6 +13,7 @@ import {
   GrabbableProvider,
   type GrabResultTransform,
 } from '../../../../contexts/GrabbableContext'
+import type { SeatControlInput } from '../../../../contexts/SeatContext'
 import type { PlayerMovement } from '../../../../types/movement'
 import { JUMP_VELOCITY } from '../../constants'
 import { useOpenDashboardByEscape } from '../DevDashboard'
@@ -195,6 +196,53 @@ describe('PhysicsPlayer のキー操作', () => {
 
     await advance(1)
     expect(movementRef.current.horizontalSpeed).toBe(0)
+  })
+
+  it.each([
+    ['別のウィンドウへ切り替えた', () => window.dispatchEvent(new Event('blur'))],
+    ['タブを切り替えた', () => document.dispatchEvent(new Event('visibilitychange'))],
+  ])('W を押したまま%sら止まり、戻って押し直せばまた歩く', async (_, leave) => {
+    press('keydown', 'KeyW', 'w')
+    await advance(1)
+    expect(movementRef.current.horizontalSpeed).toBeCloseTo(5)
+
+    // 離れている間に離した W の keyup は届かない
+    leave()
+    await advance(1)
+    expect(movementRef.current.horizontalSpeed).toBe(0)
+
+    press('keydown', 'KeyW', 'w')
+    await advance(1)
+    expect(movementRef.current.horizontalSpeed).toBeCloseTo(5)
+  })
+
+  it('W を押したまま Cmd を押し、Cmd を離したら止まる（Mac は Cmd の間に離した W の keyup が届かない）', async () => {
+    press('keydown', 'KeyW', 'w')
+    press('keydown', 'MetaLeft', 'Meta')
+    press('keyup', 'MetaLeft', 'Meta')
+
+    await advance(1)
+    expect(movementRef.current.horizontalSpeed).toBe(0)
+  })
+
+  it('Cmd を離しても、押したままの Shift は離した扱いにしない（Shift は Cmd の間も keyup が届く）', async () => {
+    const onControlInput = vi.fn<(input: SeatControlInput) => void>()
+    seatStore.contextValue.registerSeat('driver', {
+      getSeatSurface: () => ({ position: { x: 3, y: 0.5, z: 0 }, quaternion: new Quaternion() }),
+      getExitPosition: () => ({ x: 4, y: 0, z: 0 }),
+      onControlInput,
+    })
+    seatStore.sit('driver')
+    press('keydown', 'KeyW', 'w')
+    press('keydown', 'ShiftLeft', 'Shift')
+    await advance(1)
+    expect(onControlInput.mock.lastCall?.[0]).toMatchObject({ forward: 1, buttons: { secondary: true } })
+
+    press('keydown', 'MetaLeft', 'Meta')
+    press('keyup', 'MetaLeft', 'Meta')
+    await advance(1)
+    expect(onControlInput.mock.lastCall?.[0].forward).toBeCloseTo(0)
+    expect(onControlInput.mock.lastCall?.[0].buttons.secondary).toBe(true)
   })
 
   it('code が届かないキーボードでも、押している間だけ歩く', async () => {

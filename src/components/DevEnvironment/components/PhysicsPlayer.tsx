@@ -198,12 +198,33 @@ export function PhysicsPlayer({
     // 変わる（w → W）。離したときの key で消すと押したときの記録が残り、歩き続けてしまう
     const pressedKeyNames = new Map<string, string>()
 
+    const releaseKey = (id: string) => {
+      const name = pressedKeyNames.get(id)
+      if (name === undefined) return
+      pressedKeyNames.delete(id)
+      pressedKeysRef.current.delete(id)
+      pressedKeysRef.current.delete(name)
+    }
+
+    // ウィンドウやタブから離れている間に離したキーは、keyup が届かない。全部離したものとして扱う
+    const releaseAllKeys = () => {
+      for (const id of [...pressedKeyNames.keys()]) releaseKey(id)
+    }
+
+    // Mac では Cmd を押している間に離したキーの keyup が届かない（Shift などの修飾キーは届く）。
+    // Cmd を離した時点で、Shift 以外は離したものとして扱う
+    const releaseKeysExceptShift = () => {
+      for (const [id, name] of [...pressedKeyNames]) {
+        if (name !== 'Shift') releaseKey(id)
+      }
+    }
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (!shouldHandle(event)) return
       const id = event.code || event.key
       if (!pressedKeyNames.has(id)) {
         pressedKeyNames.set(id, event.key)
-        pressedKeysRef.current.add(event.code)
+        pressedKeysRef.current.add(id)
         pressedKeysRef.current.add(event.key)
       }
       event.preventDefault()
@@ -213,13 +234,8 @@ export function PhysicsPlayer({
 
     const handleKeyUp = (event: KeyboardEvent) => {
       // 記録は、横取りするかに関わらず先に消す（押している間に入力欄へ移っても、押しっぱなしにしない）
-      const id = event.code || event.key
-      const pressedName = pressedKeyNames.get(id)
-      if (pressedName !== undefined) {
-        pressedKeyNames.delete(id)
-        pressedKeysRef.current.delete(event.code)
-        pressedKeysRef.current.delete(pressedName)
-      }
+      releaseKey(event.code || event.key)
+      if (event.key === 'Meta') releaseKeysExceptShift()
       if (!shouldHandle(event)) return
       event.preventDefault()
       event.stopPropagation()
@@ -229,10 +245,14 @@ export function PhysicsPlayer({
     const options = { passive: false, capture: true }
     window.addEventListener('keydown', handleKeyDown, options)
     window.addEventListener('keyup', handleKeyUp, options)
+    window.addEventListener('blur', releaseAllKeys)
+    document.addEventListener('visibilitychange', releaseAllKeys)
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown, options)
       window.removeEventListener('keyup', handleKeyUp, options)
+      window.removeEventListener('blur', releaseAllKeys)
+      document.removeEventListener('visibilitychange', releaseAllKeys)
     }
   }, [])
 
