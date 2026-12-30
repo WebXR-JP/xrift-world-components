@@ -22,7 +22,7 @@ import {
   DEV_AVATAR_HEIGHT,
   DEV_EYE_HEIGHT,
 } from '../constants'
-import { isGameKeyEvent } from '../utils'
+import { isGameKeyEvent, isPlayerKey } from '../utils'
 import type { DevSeatStore } from './DevSeat/store'
 import type { DevTeleportStore } from './DevTeleport/store'
 import { toDevPlacementPose, type DevPlacementPose } from './DevTeleport/utils'
@@ -190,12 +190,12 @@ export function PhysicsPlayer({
   }, [])
 
   useEffect(() => {
-    const shouldHandle = isGameKeyEvent
+    // 横取りするのは自分が使うキーだけ。ほかのキー（G で掴む・Esc でダッシュボード・ワールドが足した操作）は、
+    // このリスナーが window の capture で先に受けるので、止めるとどこにも届かなくなる
+    const shouldHandle = (event: KeyboardEvent) => isGameKeyEvent(event) && isPlayerKey(event)
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (!shouldHandle(event)) return
-      // Esc は操作に使わない。止めると Esc でダッシュボードを開けなくなるので、伝播は止めない
-      if (event.key === 'Escape') return
       const code = event.code
       if (!pressedKeysRef.current.has(code)) {
         pressedKeysRef.current.add(code)
@@ -210,7 +210,6 @@ export function PhysicsPlayer({
 
     const handleKeyUp = (event: KeyboardEvent) => {
       if (!shouldHandle(event)) return
-      if (event.key === 'Escape') return
       pressedKeysRef.current.delete(event.code)
       if (event.key) {
         pressedKeysRef.current.delete(event.key)
