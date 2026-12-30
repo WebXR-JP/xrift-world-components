@@ -174,6 +174,42 @@ describe('PhysicsPlayer のキー操作', () => {
     expect(movementRef.current.horizontalSpeed).toBe(0)
   })
 
+  it('W を押したまま Shift を押し、W を先に離しても止まる', async () => {
+    press('keydown', 'KeyW', 'w')
+    press('keydown', 'ShiftLeft', 'Shift')
+    await advance(1)
+    expect(movementRef.current.horizontalSpeed).toBeCloseTo(5)
+
+    // Shift を押している間は、離したときの key が大文字になる
+    press('keyup', 'KeyW', 'W')
+    press('keyup', 'ShiftLeft', 'Shift')
+    await advance(1)
+    expect(movementRef.current.horizontalSpeed).toBe(0)
+  })
+
+  it('W を押したまま入力欄へ移り、そこで離しても止まる', async () => {
+    const input = document.body.appendChild(document.createElement('input'))
+    press('keydown', 'KeyW', 'w')
+    input.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w', bubbles: true }))
+    input.remove()
+
+    await advance(1)
+    expect(movementRef.current.horizontalSpeed).toBe(0)
+  })
+
+  it('code が届かないキーボードでも、押している間だけ歩く', async () => {
+    press('keydown', '', 'w')
+    press('keydown', '', 'd')
+    press('keyup', '', 'w')
+    await advance(1)
+    expect(movementRef.current.direction.x).toBeCloseTo(1)
+    expect(movementRef.current.direction.z).toBeCloseTo(0)
+
+    press('keyup', '', 'd')
+    await advance(1)
+    expect(movementRef.current.horizontalSpeed).toBe(0)
+  })
+
   it('Space で跳ぶ', async () => {
     press('keydown', 'Space', ' ')
     await advance(1)

@@ -194,13 +194,16 @@ export function PhysicsPlayer({
     // このリスナーが window の capture で先に受けるので、止めるとどこにも届かなくなる
     const shouldHandle = (event: KeyboardEvent) => isGameKeyEvent(event) && isPlayerKey(event)
 
+    // 押したときの key を、キー（code）ごとに覚えておく。Shift などを挟むと、同じキーでも離したときの key が
+    // 変わる（w → W）。離したときの key で消すと押したときの記録が残り、歩き続けてしまう
+    const pressedKeyNames = new Map<string, string>()
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (!shouldHandle(event)) return
-      const code = event.code
-      if (!pressedKeysRef.current.has(code)) {
-        pressedKeysRef.current.add(code)
-      }
-      if (event.key) {
+      const id = event.code || event.key
+      if (!pressedKeyNames.has(id)) {
+        pressedKeyNames.set(id, event.key)
+        pressedKeysRef.current.add(event.code)
         pressedKeysRef.current.add(event.key)
       }
       event.preventDefault()
@@ -209,11 +212,15 @@ export function PhysicsPlayer({
     }
 
     const handleKeyUp = (event: KeyboardEvent) => {
-      if (!shouldHandle(event)) return
-      pressedKeysRef.current.delete(event.code)
-      if (event.key) {
-        pressedKeysRef.current.delete(event.key)
+      // 記録は、横取りするかに関わらず先に消す（押している間に入力欄へ移っても、押しっぱなしにしない）
+      const id = event.code || event.key
+      const pressedName = pressedKeyNames.get(id)
+      if (pressedName !== undefined) {
+        pressedKeyNames.delete(id)
+        pressedKeysRef.current.delete(event.code)
+        pressedKeysRef.current.delete(pressedName)
       }
+      if (!shouldHandle(event)) return
       event.preventDefault()
       event.stopPropagation()
       event.stopImmediatePropagation()
