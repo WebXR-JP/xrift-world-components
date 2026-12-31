@@ -11,4 +11,10 @@ export interface Props {
   targetFps?: number
   /** 未共有時に表示するプレースホルダー画像のURL（省略時は背景色とガイドテキストを表示） */
   placeholderImageUrl?: string
+  /**
+   * スクリーンを置いた部屋（`<RoomZone>` / `useRoomZone`）の id。
+   * 付けると、その部屋にいるときだけ映像が映り、操作できる。外にいる間は、背景とプレースホルダー画像だけを出す。
+   * 付けないスクリーンには、自分がいまいる部屋の共有が映る
+   */
+  roomZoneId?: string
 }

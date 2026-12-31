@@ -79,6 +79,7 @@ import {
   type WorldAudioContextValue,
   WorldAudioProvider,
 } from './WorldAudioContext'
+import { NO_ROOM_ZONES, RoomZoneProvider, type RoomZoneContextValue } from './RoomZoneContext'
 
 // デフォルトの画面共有実装（開発環境用）
 const createDefaultScreenShareImplementation = (): ScreenShareContextValue => ({
@@ -223,6 +224,11 @@ interface Props {
    */
   worldAudioImplementation?: WorldAudioContextValue
   /**
+   * 部屋（`<RoomZone>` / `useRoomZone`）の実装（オプション）。`createRoomZoneTracker()` で作ったものを渡せる
+   * 指定しない場合は「部屋なし」（登録しても何も起きず、いまの部屋はいつも null）になる
+   */
+  roomZoneImplementation?: RoomZoneContextValue
+  /**
    * アイテムの配置状態（オプション）
    * 'preview': プレビュー中、'placed': 設置済み
    * 指定しない場合は Provider をスキップ（フォールバックで 'placed' が返る）
@@ -284,6 +290,7 @@ export const XRiftProvider = ({
   viewpointImplementation,
   itemLoaderImplementation,
   worldAudioImplementation,
+  roomZoneImplementation = NO_ROOM_ZONES,
   placementMode,
   language = DEFAULT_LANGUAGE,
   mutedUserIds = NO_MUTED_USER_IDS,
@@ -422,6 +429,7 @@ export const XRiftProvider = ({
     [ViewpointProvider, { value: viewpointImpl }],
     [ItemLoaderProvider, { value: itemLoaderImpl }],
     [WorldAudioProvider, { value: worldAudioImpl }],
+    [RoomZoneProvider, { value: roomZoneImplementation }],
   ]
 
   if (placementMode) {

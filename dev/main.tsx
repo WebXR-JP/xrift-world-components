@@ -2,6 +2,8 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { createRoot } from 'react-dom/client'
 import { RigidBody } from '@react-three/rapier'
 import { DevEnvironment } from '../src/components/DevEnvironment'
+import { RoomZone } from '../src/components/RoomZone'
+import { ScreenShareDisplay } from '../src/components/ScreenShareDisplay'
 import { SpawnPoint } from '../src/components/SpawnPoint'
 import { ScreenShareProvider, type ScreenShareContextValue } from '../src/contexts/ScreenShareContext'
 import { TextInput } from '../src/components/TextInput'
@@ -9,6 +11,7 @@ import { type Language, useLanguage } from '../src/contexts/LanguageContext'
 import { useMutedUserIds } from '../src/contexts/MutedUserIdsContext'
 import { useUsers } from '../src/contexts/UsersContext'
 import { useConfirm } from '../src/hooks/useConfirm'
+import { useCurrentRoomZone } from '../src/hooks/useCurrentRoomZone'
 import { useWorldStorage } from '../src/hooks/useWorldStorage'
 import { Text } from '@react-three/drei'
 import { TestScene } from '../src/scenes/TestScene'
@@ -133,6 +136,30 @@ function MuteSign() {
   )
 }
 
+/** 部屋の確認用（スポーン地点の右手の青い箱）。入ると、上の文に部屋の名前が出て、中のスクリーンが使えるようになる */
+function MeetingRoom() {
+  const zone = useCurrentRoomZone()
+  return (
+    <group position={[-6, 1.5, 6]}>
+      <RoomZone id="meeting-01" name="01 Meeting" size={[5, 3, 5]} />
+      <mesh>
+        <boxGeometry args={[5, 3, 5]} />
+        <meshBasicMaterial color="#4488ff" wireframe />
+      </mesh>
+      <ScreenShareDisplay
+        id="dev-room-screen"
+        position={[0, 0, 2.4]}
+        rotation={[0, Math.PI, 0]}
+        width={3}
+        roomZoneId="meeting-01"
+      />
+      <Text position={[0, 1.2, 2.4]} rotation={[0, Math.PI, 0]} fontSize={0.2} color="white">
+        {zone?.name ?? 'ロビー'}
+      </Text>
+    </group>
+  )
+}
+
 /** dev 用の画面共有モック（getDisplayMedia で実際に画面共有できる） */
 function DevScreenShareProvider({ children }: { children: ReactNode }) {
   const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null)
@@ -188,6 +215,7 @@ function App() {
         <StorageCounter />
         <LanguageSign />
         <MuteSign />
+        <MeetingRoom />
       </DevScreenShareProvider>
     </DevEnvironment>
   )
