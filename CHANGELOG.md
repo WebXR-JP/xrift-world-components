@@ -1,5 +1,11 @@
 # @xrift/world-components
 
+## 0.82.0
+
+### Minor Changes
+
+- 5c6d3b7: `DevEnvironment` の `physicsConfig` で `moveSpeed`（歩く速さ。m/s、1〜15、既定 5）を使えるようにする。`xrift.json` の `physics.moveSpeed` を渡すと、本番と同じ速さで歩いて確かめられる。`moveSpeed` prop を指定しているときは、これまでどおりそちらを優先する
+
 ## 0.81.1
 
 ### Patch Changes
