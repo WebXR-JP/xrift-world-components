@@ -19,14 +19,13 @@ import type { PlayerMovement } from '../../types/movement'
 import type { AvatarHeight } from '../../types/avatar'
 import { PCFShadowMap, type Camera, type Group, type Object3D } from 'three'
 import type { Props } from './types'
-import { invokeInteract, toThreeOutputBufferType } from './utils'
+import { invokeInteract, resolveMoveSpeed, toThreeOutputBufferType } from './utils'
 import {
   DEFAULT_SPAWN_POSITION,
   DEFAULT_GRAVITY,
   DEFAULT_ALLOW_INFINITE_JUMP,
   DEFAULT_CAMERA_NEAR,
   DEFAULT_CAMERA_FAR,
-  MOVE_SPEED,
   RESPAWN_Y_THRESHOLD,
   DEV_LOCAL_USER_ID,
   DEV_LOCAL_USER_DISPLAY_NAME,
@@ -116,7 +115,7 @@ function getPointerLockSnapshot(): boolean {
 export function DevEnvironment({
   children,
   camera,
-  moveSpeed = MOVE_SPEED,
+  moveSpeed: moveSpeedProp,
   shadows = true,
   spawnPosition = DEFAULT_SPAWN_POSITION,
   respawnThreshold: respawnThresholdProp,
@@ -324,6 +323,7 @@ export function DevEnvironment({
     Number.isFinite(physicsRespawnThreshold)
       ? physicsRespawnThreshold
       : RESPAWN_Y_THRESHOLD)
+  const moveSpeed = resolveMoveSpeed(moveSpeedProp, physicsConfig?.moveSpeed)
 
   const outputBufferType = toThreeOutputBufferType(outputBufferTypeStr)
   const glProps = useMemo(

@@ -5,6 +5,7 @@ import {
   invokeInteract,
   isGameKeyEvent,
   isPlayerKey,
+  resolveMoveSpeed,
   toThreeOutputBufferType,
 } from '../utils'
 
@@ -32,6 +33,43 @@ describe('toThreeOutputBufferType', () => {
   it('未知の文字列の場合は undefined を返す', () => {
     expect(toThreeOutputBufferType('InvalidType')).toBeUndefined()
   })
+})
+
+describe('resolveMoveSpeed', () => {
+  it('どちらも無ければ既定の速さ（5）を使う', () => {
+    expect(resolveMoveSpeed(undefined, undefined)).toBe(5)
+  })
+
+  it('physicsConfig の値を使う', () => {
+    expect(resolveMoveSpeed(undefined, 10)).toBe(10)
+  })
+
+  it('moveSpeed prop を physicsConfig より優先する', () => {
+    expect(resolveMoveSpeed(3, 10)).toBe(3)
+  })
+
+  it('moveSpeed prop は丸めずにそのまま使う', () => {
+    expect(resolveMoveSpeed(30, undefined)).toBe(30)
+    expect(resolveMoveSpeed(0, 10)).toBe(0)
+  })
+
+  it('physicsConfig の値が範囲の外なら 1〜15 に丸める', () => {
+    expect(resolveMoveSpeed(undefined, 100)).toBe(15)
+    expect(resolveMoveSpeed(undefined, 0)).toBe(1)
+    expect(resolveMoveSpeed(undefined, -5)).toBe(1)
+  })
+
+  it('範囲の端の値はそのまま使う', () => {
+    expect(resolveMoveSpeed(undefined, 1)).toBe(1)
+    expect(resolveMoveSpeed(undefined, 15)).toBe(15)
+  })
+
+  it.each([null, '10', true, Number.NaN, Number.POSITIVE_INFINITY])(
+    'physicsConfig の値が有限の数値でなければ既定の速さを使う（%s）',
+    (value) => {
+      expect(resolveMoveSpeed(undefined, value)).toBe(5)
+    },
+  )
 })
 
 describe('isGameKeyEvent', () => {
