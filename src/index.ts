@@ -212,6 +212,16 @@ export {
   type WorldAudioContextValue,
 } from './contexts/WorldAudioContext'
 
+export {
+  RoomZoneContext,
+  RoomZoneProvider,
+  type RoomZoneContextValue,
+  type RoomZoneDefinition,
+  type RoomZoneInfo,
+} from './contexts/RoomZoneContext'
+// 部屋の出入りの判定。プラットフォーム（xrift-frontend）が XRiftProvider に渡すもので、ワールドからは使わない
+export { createRoomZoneTracker, type RoomZoneTracker } from './contexts/roomZoneTracker'
+
 // Components
 export {
   Interactable,
@@ -274,6 +284,8 @@ export {
 
 export { Portal, type PortalProps } from './components/Portal'
 
+export { RoomZone, type RoomZoneProps } from './components/RoomZone'
+
 export { Item, type ItemProps } from './components/Item'
 
 export { FEDERATION_SHARED_VERSIONS, type FederationSharedName } from './federationShared'
@@ -326,6 +338,8 @@ export { useServerClock, type UseServerClockResult } from './hooks/useServerCloc
 export { useViewpoint, type UseViewpointResult } from './hooks/useViewpoint'
 export { useLanguage, type Language } from './contexts/LanguageContext'
 export { useMutedUserIds } from './contexts/MutedUserIdsContext'
+export { useRoomZone } from './hooks/useRoomZone'
+export { useCurrentRoomZone } from './hooks/useCurrentRoomZone'
 export {
   computeTargetTime,
   decideVideoSyncAction,

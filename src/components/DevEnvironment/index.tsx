@@ -12,6 +12,7 @@ import { WorldStorageProvider } from '../../contexts/WorldStorageContext'
 import { ConfirmProvider } from '../../contexts/ConfirmContext'
 import { DEFAULT_LANGUAGE, LanguageContext } from '../../contexts/LanguageContext'
 import { MutedUserIdsContext, NO_MUTED_USER_IDS } from '../../contexts/MutedUserIdsContext'
+import { createRoomZoneTracker } from '../../contexts/roomZoneTracker'
 import { TextInputProvider, type TextInputContextValue } from '../../contexts/TextInputContext'
 import { UsersProvider, type UsersContextValue, type User } from '../../contexts/UsersContext'
 import { XRiftContext, type XRiftContextValue } from '../../contexts/XRiftContext'
@@ -59,6 +60,7 @@ import { createDevDebugStore } from './components/DevDebug/store'
 import { createDevLanguageStore } from './components/DevLanguage/store'
 import { DEV_MUTED_USER_IDS } from './components/DevMute/constants'
 import { createDevMuteStore } from './components/DevMute/store'
+import { DevRoomZoneProvider } from './components/DevRoomZone/DevRoomZoneProvider'
 import { RenderStatsCollector } from './components/DevDebug/RenderStatsCollector'
 import { DebugWindow } from './components/DevDebug/DebugWindow'
 import {
@@ -192,6 +194,8 @@ export function DevEnvironment({
   // 自分のミュート（useMutedUserIds() の値）。本番ではマイクのオン・オフが渡るので、ここではダッシュボードで切り替える
   const [muteStore] = useState(createDevMuteStore)
   const isMuted = useSyncExternalStore(muteStore.subscribe, muteStore.isMuted, () => false)
+  // 部屋（<RoomZone> / useRoomZone）の登録先と、出入りの判定。いまいる部屋はデバッグウィンドウに出す
+  const [roomZoneTracker] = useState(createRoomZoneTracker)
   // ダッシュボード（本番と同じく右上の ☰ か Esc で開く）。言語・ミュート・デバッグウィンドウの切り替えを置いている
   const [isDashboardOpen, setIsDashboardOpen] = useState(false)
   const openDashboard = useCallback(() => setIsDashboardOpen(true), [])
@@ -398,7 +402,12 @@ export function DevEnvironment({
                                   <MutedUserIdsContext.Provider
                                     value={isMuted ? DEV_MUTED_USER_IDS : NO_MUTED_USER_IDS}
                                   >
-                                    {children}
+                                    <DevRoomZoneProvider
+                                      tracker={roomZoneTracker}
+                                      movementRef={localMovementRef}
+                                    >
+                                      {children}
+                                    </DevRoomZoneProvider>
                                   </MutedUserIdsContext.Provider>
                                 </LanguageContext.Provider>
                               </TextInputProvider>
@@ -432,6 +441,7 @@ export function DevEnvironment({
           store={debugStore}
           movementRef={localMovementRef}
           avatarHeight={DEV_AVATAR_HEIGHT}
+          roomZones={roomZoneTracker}
         />
       )}
       <TopRightButtons>

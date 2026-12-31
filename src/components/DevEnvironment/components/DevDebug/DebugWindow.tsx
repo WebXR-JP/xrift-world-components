@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, RefObject } from 'react'
+import type { RoomZoneContextValue } from '../../../../contexts/RoomZoneContext'
 import type { PlayerMovement } from '../../../../types/movement'
 import type { DevDebugStore } from './store'
 
@@ -7,6 +8,7 @@ interface Props {
   store: DevDebugStore
   movementRef: RefObject<PlayerMovement>
   avatarHeight: number
+  roomZones: RoomZoneContextValue
 }
 
 // 本番のデバッグウィンドウと同じく、画面の左に上下の真ん中で出す
@@ -46,9 +48,14 @@ const sectionTitleStyle: CSSProperties = {
 /** 本番のデバッグウィンドウと同じく、移動の状態は約 60fps で読み直す */
 const MOVEMENT_POLL_MS = 16
 
-/** 本番のデバッグウィンドウと同じ中身（共有時計はサーバーが無いので出さない）＋ワールドを作るときに使う位置 */
-function DebugPanel({ store, movementRef, avatarHeight }: Props) {
+/** 本番のデバッグウィンドウと同じ中身（共有時計はサーバーが無いので出さない）＋ワールドを作るときに使う位置と部屋 */
+function DebugPanel({ store, movementRef, avatarHeight, roomZones }: Props) {
   const stats = useSyncExternalStore(store.subscribe, store.getStats, store.getStats)
+  const zone = useSyncExternalStore(
+    roomZones.subscribe,
+    roomZones.getCurrentZone,
+    roomZones.getCurrentZone,
+  )
   const [movement, setMovement] = useState<PlayerMovement>(() => ({ ...movementRef.current }))
   const [fps, setFps] = useState(0)
 
@@ -101,6 +108,7 @@ function DebugPanel({ store, movementRef, avatarHeight }: Props) {
         <div>
           Position: x={position.x.toFixed(2)}, y={position.y.toFixed(2)}, z={position.z.toFixed(2)}
         </div>
+        <div>Room: {zone ? `${zone.name} (${zone.id})` : '-'}</div>
         <div>
           Direction: x={direction.x.toFixed(2)}, z={direction.z.toFixed(2)}
         </div>
@@ -122,8 +130,15 @@ function DebugPanel({ store, movementRef, avatarHeight }: Props) {
  * デバッグウィンドウ。表示はダッシュボードの「設定 → 開発向け設定」で切り替える（本番と同じ）。
  * VR 中は画面の DOM が見えないので、呼び出し側で出さない
  */
-export function DebugWindow({ store, movementRef, avatarHeight }: Props) {
+export function DebugWindow({ store, movementRef, avatarHeight, roomZones }: Props) {
   const visible = useSyncExternalStore(store.subscribe, store.isVisible, () => false)
   if (!visible) return null
-  return <DebugPanel store={store} movementRef={movementRef} avatarHeight={avatarHeight} />
+  return (
+    <DebugPanel
+      store={store}
+      movementRef={movementRef}
+      avatarHeight={avatarHeight}
+      roomZones={roomZones}
+    />
+  )
 }
