@@ -8,6 +8,8 @@ export interface PhysicsConfig {
   allowInfiniteJump?: boolean
   /** この高さ（Y）を下回るとリスポーンする（デフォルト: -10）。xrift.json の physics.respawnThreshold */
   respawnThreshold?: number
+  /** 歩く速さ（m/s、1〜15。デフォルト: 5）。範囲の外の値は範囲内に丸める。xrift.json の physics.moveSpeed */
+  moveSpeed?: number
 }
 
 export interface CameraConfig {
@@ -34,7 +36,7 @@ export interface Props {
   worldStorageKey?: string
   /** カメラ設定 */
   camera?: { position?: [number, number, number]; fov?: number; near?: number; far?: number }
-  /** 移動速度（デフォルト: 5.0） */
+  /** 移動速度（デフォルト: 5.0）。指定すると physicsConfig.moveSpeed より優先する */
   moveSpeed?: number
   /** シャドウを有効にするか（デフォルト: true） */
   shadows?: boolean

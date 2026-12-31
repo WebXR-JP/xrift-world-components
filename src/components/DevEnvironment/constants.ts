@@ -4,6 +4,9 @@
 export const PLAYER_HALF_HEIGHT = 0.4
 export const PLAYER_RADIUS = 0.4
 export const MOVE_SPEED = 5.0
+/** physicsConfig.moveSpeed の範囲（本番の normalizeWorldPhysics と同じ） */
+export const MIN_MOVE_SPEED = 1
+export const MAX_MOVE_SPEED = 15
 export const JUMP_VELOCITY = 4.5
 export const LINEAR_DAMPING = 0.2
 export const CAMERA_Y_OFFSET = 0.64

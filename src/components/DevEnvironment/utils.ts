@@ -5,7 +5,7 @@ import {
   type TextureDataType,
   UnsignedByteType,
 } from 'three'
-import { PLAYER_KEYS } from './constants'
+import { MAX_MOVE_SPEED, MIN_MOVE_SPEED, MOVE_SPEED, PLAYER_KEYS } from './constants'
 
 const OUTPUT_BUFFER_TYPE_MAP: Record<string, TextureDataType> = {
   UnsignedByteType,
@@ -16,6 +16,21 @@ const OUTPUT_BUFFER_TYPE_MAP: Record<string, TextureDataType> = {
 export function toThreeOutputBufferType(value: string | null | undefined): TextureDataType | undefined {
   if (!value) return undefined
   return OUTPUT_BUFFER_TYPE_MAP[value]
+}
+
+/**
+ * 歩く速さを決める。DevEnvironment の moveSpeed prop → physicsConfig.moveSpeed → 既定値の順に使う。
+ *
+ * xrift.json 由来の値は型どおりとは限らないので、本番（frontend の normalizeWorldPhysics）と同じく
+ * 有限の数値だけを使い、範囲の外なら範囲内に丸める。prop は開発者が直接書く値なので、そのまま使う
+ */
+export function resolveMoveSpeed(
+  moveSpeedProp: number | undefined,
+  physicsMoveSpeed: unknown,
+): number {
+  if (moveSpeedProp !== undefined) return moveSpeedProp
+  if (typeof physicsMoveSpeed !== 'number' || !Number.isFinite(physicsMoveSpeed)) return MOVE_SPEED
+  return Math.min(MAX_MOVE_SPEED, Math.max(MIN_MOVE_SPEED, physicsMoveSpeed))
 }
 
 /** DevEnvironment の確認・文字入力の画面に付ける属性（中で押したキーで歩いたり掴んだりしない） */
